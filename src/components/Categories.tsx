@@ -1,4 +1,5 @@
 import React from "react";
+import { Folder } from "lucide-react";
 import { Category } from "../types";
 
 interface CategoriesProps {
@@ -13,70 +14,81 @@ export default function Categories({
   onSelectCategory,
 }: CategoriesProps) {
   return (
-    <section className="w-full py-8 bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-8 text-left shadow-2xs" id="cursaqi-categories-section">
+    <section
+      className="w-full bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 text-left shadow-2xs"
+      id="cursaqi-categories-section"
+    >
       <div className="w-full" id="categories-container">
-        {/* Section Heading */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-100 pb-5 mb-6" id="categories-heading-wrap">
+        <div
+          className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-200 pb-4 mb-6"
+          id="categories-heading-wrap"
+        >
           <div>
-            <span className="text-[10px] font-mono font-bold tracking-widest text-[#0d9488] uppercase block mb-1">
-              Áreas de Formação
-            </span>
-            <h2 className="font-display text-2xl font-bold text-[#0a2540] tracking-tight" id="categories-title">
-              Categorias em Destaque
+            <h2
+              className="font-display text-xl sm:text-2xl font-bold text-[#0a2540] tracking-tight"
+              id="categories-title"
+            >
+              Áreas de Estudo
             </h2>
-            <p className="text-slate-500 text-xs mt-1 font-sans max-w-xl" id="categories-description">
-              Selecione uma especialidade abaixo para filtrar os cursos disponíveis e direcionar a sua aprendizagem.
+            <p
+              className="text-slate-600 text-xs mt-1 font-sans max-w-xl"
+              id="categories-description"
+            >
+              Selecione uma área para filtrar os cursos disponíveis.
             </p>
           </div>
 
           {selectedCategoryId && (
             <button
               onClick={() => onSelectCategory(null)}
-              className="text-xs font-mono font-bold text-[#0d9488] hover:text-[#0f766e] uppercase tracking-wider underline cursor-pointer self-start sm:self-auto"
+              className="px-4 py-2 bg-[#0a2540] hover:bg-[#0d9488] text-white text-xs font-semibold rounded-xl cursor-pointer self-start sm:self-auto"
             >
-              Mostrar Todas as Categorias
+              Ver Todas
             </button>
           )}
         </div>
 
-        {/* Categories Grid Setup without any icons */}
-        <div 
-          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4" 
+        <div
+          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"
           id="categories-grid-root"
         >
-          {categories.map((cat, index) => {
+          {categories.map((cat) => {
             const isSelected = selectedCategoryId === cat.id;
-            const indexStr = String(index + 1).padStart(2, "0");
 
             return (
               <button
                 key={cat.id}
                 onClick={() => onSelectCategory(isSelected ? null : cat.id)}
-                className={`flex flex-col justify-between p-4 text-left border rounded-xl transition-all duration-150 cursor-pointer ${
+                className={`flex items-center justify-between p-4 text-left border rounded-xl transition-colors cursor-pointer ${
                   isSelected
-                    ? "bg-[#0d9488] border-[#0d9488] text-white shadow-xs"
-                    : "bg-slate-50/80 border-slate-200/80 hover:bg-slate-100 hover:border-slate-300 text-[#0a2540]"
+                    ? "bg-[#0a2540] border-[#0a2540] text-white"
+                    : "bg-[#f8fafc] border-slate-200 hover:border-[#0a2540] text-[#0a2540]"
                 }`}
                 id={`category-pill-${cat.id}`}
               >
-                <div className="flex items-center justify-between w-full mb-2">
-                  <span className={`text-[10px] font-mono font-bold tracking-wider ${
-                    isSelected ? "text-teal-100" : "text-[#0d9488]"
-                  }`}>
-                    {indexStr}
-                  </span>
-                  <span 
-                    className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
-                      isSelected ? "bg-white/20 text-white" : "bg-white text-slate-600 border border-slate-200"
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Folder
+                    className={`h-4 w-4 shrink-0 fill-current ${
+                      isSelected ? "text-[#2dd4bf]" : "text-[#0d9488]"
                     }`}
-                    id={`category-count-${cat.id}`}
+                  />
+                  <span
+                    className="font-semibold text-xs sm:text-sm truncate"
+                    id={`category-name-${cat.id}`}
                   >
-                    {cat.count} {cat.count === 1 ? "curso" : "cursos"}
+                    {cat.name}
                   </span>
                 </div>
 
-                <span className="font-bold text-xs sm:text-sm font-sans tracking-tight" id={`category-name-${cat.id}`}>
-                  {cat.name}
+                <span
+                  className={`text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
+                    isSelected
+                      ? "bg-[#0d9488] text-white"
+                      : "bg-white text-slate-600 border border-slate-200"
+                  }`}
+                  id={`category-count-${cat.id}`}
+                >
+                  {cat.count}
                 </span>
               </button>
             );

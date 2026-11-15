@@ -1,4 +1,5 @@
 import React from "react";
+import { Play, BookOpen, Award, CheckCircle2, Users } from "lucide-react";
 import { Course, UserProfile } from "../types";
 
 interface HomeWelcomeCardProps {
@@ -6,6 +7,7 @@ interface HomeWelcomeCardProps {
   courses: Course[];
   onExploreCourses: () => void;
   onCourseClick: (course: Course) => void;
+  onContinueStudy?: (course: Course) => void;
   onRegisterClick?: () => void;
   onLoginClick?: () => void;
   onNavigateToView?: (view: string) => void;
@@ -15,172 +17,194 @@ export default function HomeWelcomeCard({
   currentUser,
   courses,
   onExploreCourses,
-  onCourseClick,
+  onContinueStudy,
   onRegisterClick,
   onLoginClick,
   onNavigateToView,
 }: HomeWelcomeCardProps) {
-  // Compute enrolled stats for logged-in user
   const enrolledProgress = currentUser?.enrolledCourseProgress || [];
   const totalEnrolled = enrolledProgress.length;
 
+  const activeEnrolledItem =
+    enrolledProgress.find((p) => p.progress < 100) || enrolledProgress[0];
+  const activeCourse = activeEnrolledItem
+    ? courses.find((c) => c.id === activeEnrolledItem.courseId)
+    : undefined;
+
+  const getTimeGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour >= 5 && hour < 12) return "Bom dia";
+    if (hour >= 12 && hour < 18) return "Boa tarde";
+    return "Boa noite";
+  };
+
+  const firstName = currentUser?.fullName
+    ? currentUser.fullName.trim().split(" ")[0]
+    : "Estudante";
+
   return (
-    <div 
-      className="w-full bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 sm:p-8 flex flex-col justify-between text-left transition-all relative overflow-hidden group"
+    <div
+      className="w-full bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden text-left"
       id="home-welcome-single-card"
     >
-      {/* Background subtle gradient accents */}
-      <div className="absolute top-0 right-0 w-80 h-80 bg-gradient-to-br from-teal-50/80 via-emerald-50/30 to-transparent rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
-      
-      {/* Top Area: Title and Description */}
-      <div className="relative space-y-5">
+      {/* Main Content Body */}
+      <div className="p-6 sm:p-8 space-y-6">
         {currentUser ? (
-          // Logged-in greeting
-          <div className="space-y-2">
-            <span className="inline-block text-[10px] font-mono font-bold uppercase tracking-wider text-[#0d9488] bg-teal-50 px-2.5 py-1 rounded-md border border-teal-200/60">
-              Painel do Aluno
-            </span>
-            <h1 className="font-display font-black text-2xl sm:text-3xl text-[#0a2540] tracking-tight leading-tight">
-              Bem-vindo de volta, <span className="text-[#0d9488]">{currentUser.fullName}</span>!
+          <div className="space-y-2.5">
+            <h1 className="font-display font-bold text-2xl sm:text-3xl text-[#0a2540] tracking-tight leading-tight">
+              {getTimeGreeting()}, {firstName}!
             </h1>
-            <p className="text-xs sm:text-sm text-slate-600 font-sans leading-relaxed max-w-2xl">
-              Esta é a sua plataforma central de estudos. Continue a assistir às suas aulas, responda aos questionários de fixação e avance para a emissão do seu certificado de participação na plataforma com o Formador Aldo Valige (não aplicável para concursos de emprego).
+            <p className="text-sm text-slate-600 font-sans leading-relaxed max-w-3xl">
+              {totalEnrolled > 0
+                ? "Continue a assistir às suas aulas em vídeo, pratique com os exercícios de cada módulo e acompanhe o seu progresso até emitir o seu certificado de participação na plataforma (documento livre de participação; não aplicável para concursos de vaga de emprego)."
+                : "Escolha abaixo o seu primeiro curso para começar a assistir às aulas práticas com o Formador Aldo Valige e conquistar o seu certificado de participação na plataforma."}
             </p>
           </div>
         ) : (
-          // Guest / Visitor landing hero presentation (Natural, Convidativa, Sem Estatísticas)
-          <div className="space-y-4">
-            <div className="inline-flex items-center gap-2">
-              <span className="text-[10px] font-mono font-extrabold uppercase tracking-widest text-[#0d9488] bg-teal-50 px-3 py-1 rounded-md border border-teal-200/70">
-                Ensino Prático de Informática • Moçambique
-              </span>
-            </div>
-
-            <h1 className="font-display font-black text-2xl sm:text-4xl text-[#0a2540] tracking-tight leading-tight">
-              Aprenda Informática e Tecnologia <span className="text-[#0d9488]">de Forma Prática e Direta</span>
+          <div className="space-y-3">
+            <h1 className="font-display font-bold text-2xl sm:text-4xl text-[#0a2540] tracking-tight leading-tight">
+              Aprenda Informática, Redes e Programação na Prática
             </h1>
-            
-            <p className="text-xs sm:text-sm text-slate-600 font-sans leading-relaxed max-w-2xl">
-              Cansado de cursos cheios de teorias sem aplicação? Na CUrsaQi, o Formador Aldo Valige ensina passo a passo no computador o que o mercado de trabalho realmente exige: montagem e manutenção, redes, Excel avançado e programação.
+            <p className="text-sm sm:text-base text-slate-600 font-sans leading-relaxed max-w-3xl">
+              Aulas diretas ao ponto gravadas passo a passo pelo Formador Aldo Valige. Estude ao seu ritmo no computador ou no telemóvel, pratique com exercícios reais e acompanhe a sua evolução.
             </p>
           </div>
         )}
 
-        {/* 4 Feature Pillars (Typography-Driven, Without Emojis, No Fake Statistics) */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
-          <div className="p-3.5 bg-slate-50/90 border border-slate-200/80 rounded-xl text-left">
-            <span className="block text-[10px] font-mono font-extrabold text-[#0d9488] tracking-widest">
-              PASSO A PASSO
-            </span>
-            <span className="block text-xs font-bold text-slate-900 mt-1 truncate">
-              Aulas em Vídeo
-            </span>
-            <span className="block text-[10px] text-slate-500 font-sans mt-0.5">
-              100% gravadas na tela
-            </span>
+        {/* 4 Feature Cards with Uniform Borders & Solid Icons */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="p-4 bg-[#f8fafc] border border-slate-200 rounded-xl text-left flex items-start gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-[#0a2540] text-white flex items-center justify-center shrink-0">
+              <Play className="h-4.5 w-4.5 fill-current" />
+            </div>
+            <div>
+              <span className="block text-sm font-bold text-[#0a2540]">
+                Videoaulas Práticas
+              </span>
+              <span className="block text-xs text-slate-600 mt-1 leading-relaxed">
+                Demonstrações passo a passo gravadas diretamente no ecrã.
+              </span>
+            </div>
           </div>
 
-          <div className="p-3.5 bg-slate-50/90 border border-slate-200/80 rounded-xl text-left">
-            <span className="block text-[10px] font-mono font-extrabold text-amber-600 tracking-widest">
-              CERTIFICAÇÃO
-            </span>
-            <span className="block text-xs font-bold text-slate-900 mt-1 truncate">
-              Exame Final
-            </span>
-            <span className="block text-[10px] text-slate-500 font-sans mt-0.5">
-              Certificado de participação
-            </span>
+          <div className="p-4 bg-[#f8fafc] border border-slate-200 rounded-xl text-left flex items-start gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-[#0d9488] text-white flex items-center justify-center shrink-0">
+              <CheckCircle2 className="h-5 w-5" />
+            </div>
+            <div>
+              <span className="block text-sm font-bold text-[#0a2540]">
+                Exercícios Interativos
+              </span>
+              <span className="block text-xs text-slate-600 mt-1 leading-relaxed">
+                Perguntas práticas em cada curso para consolidar a matéria.
+              </span>
+            </div>
           </div>
 
-          <div className="p-3.5 bg-slate-50/90 border border-slate-200/80 rounded-xl text-left">
-            <span className="block text-[10px] font-mono font-extrabold text-indigo-600 tracking-widest">
-              FIXAÇÃO
-            </span>
-            <span className="block text-xs font-bold text-slate-900 mt-1 truncate">
-              Questionários
-            </span>
-            <span className="block text-[10px] text-slate-500 font-sans mt-0.5">
-              Treine módulo a módulo
-            </span>
+          <div className="p-4 bg-[#f8fafc] border border-slate-200 rounded-xl text-left flex items-start gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-[#0a2540] text-white flex items-center justify-center shrink-0">
+              <Award className="h-5 w-5" />
+            </div>
+            <div>
+              <span className="block text-sm font-bold text-[#0a2540]">
+                Certificado de Participação
+              </span>
+              <span className="block text-xs text-slate-600 mt-1 leading-relaxed">
+                Emissão digital imediata e envio físico após o exame final.
+              </span>
+            </div>
           </div>
 
-          <div className="p-3.5 bg-slate-50/90 border border-slate-200/80 rounded-xl text-left">
-            <span className="block text-[10px] font-mono font-extrabold text-emerald-600 tracking-widest">
-              PROXIMIDADE
-            </span>
-            <span className="block text-xs font-bold text-slate-900 mt-1 truncate">
-              Suporte com Formador
-            </span>
-            <span className="block text-[10px] text-slate-500 font-sans mt-0.5">
-              Canal direto no WhatsApp
-            </span>
+          <div className="p-4 bg-[#f8fafc] border border-slate-200 rounded-xl text-left flex items-start gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-[#0d9488] text-white flex items-center justify-center shrink-0">
+              <Users className="h-5 w-5" />
+            </div>
+            <div>
+              <span className="block text-sm font-bold text-[#0a2540]">
+                Apoio do Formador
+              </span>
+              <span className="block text-xs text-slate-600 mt-1 leading-relaxed">
+                Tire dúvidas na comunidade ou pelo suporte direto.
+              </span>
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Bottom Actions Row */}
-      <div className="relative pt-6 mt-6 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4">
-        {currentUser ? (
-          // Actions for logged-in user
-          <>
-            <div className="flex items-center gap-3">
-              <span className="text-xs font-mono text-slate-700 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200 font-medium">
-                {totalEnrolled} {totalEnrolled === 1 ? "curso matriculado" : "cursos matriculados"}
-              </span>
-            </div>
+        {/* Bottom Action Bar */}
+        <div className="pt-5 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          {currentUser ? (
+            <>
+              <div className="flex flex-wrap items-center gap-2.5">
+                {activeCourse && activeEnrolledItem && (
+                  <span className="text-xs font-medium text-slate-700 bg-slate-100 px-3.5 py-2 rounded-xl border border-slate-200">
+                    Em estudo: <strong className="text-[#0a2540]">{activeCourse.title}</strong> ({activeEnrolledItem.progress}%)
+                  </span>
+                )}
+                {onNavigateToView && (
+                  <button
+                    onClick={() => onNavigateToView("certificates")}
+                    className="inline-flex items-center gap-2 text-xs font-semibold text-[#0a2540] bg-slate-100 hover:bg-slate-200 px-3.5 py-2 rounded-xl border border-slate-200 transition-colors cursor-pointer"
+                  >
+                    <Award className="h-4 w-4 text-[#0d9488]" />
+                    <span>Meus Certificados</span>
+                  </button>
+                )}
+              </div>
 
-            <div className="flex items-center gap-2.5">
-              <button
-                onClick={onExploreCourses}
-                className="px-4 py-2.5 bg-[#0d9488] hover:bg-[#0f766e] text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-sm cursor-pointer"
-              >
-                Ver Cursos Disponíveis
-              </button>
-              {onNavigateToView && (
+              <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+                {activeCourse && onContinueStudy && (
+                  <button
+                    onClick={() => onContinueStudy(activeCourse)}
+                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#0d9488] hover:bg-[#0f766e] text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+                  >
+                    <Play className="h-3.5 w-3.5 fill-current" />
+                    <span>Continuar Aula</span>
+                  </button>
+                )}
                 <button
-                  onClick={() => onNavigateToView("community")}
-                  className="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+                  onClick={onExploreCourses}
+                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#0a2540] hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer"
                 >
-                  Comunidade
+                  <BookOpen className="h-4 w-4" />
+                  <span>Ver Cursos</span>
                 </button>
-              )}
-            </div>
-          </>
-        ) : (
-          // Actions for visitor / landing page: Prominent CTAs (Cadastre-se, Entrar, Explorar)
-          <>
-            <div className="text-xs text-slate-500 font-sans">
-              <span className="font-semibold text-slate-800">Crie a sua conta em 30 segundos:</span> acesse as aulas práticas e materiais didáticos imediatamente.
-            </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="text-xs sm:text-sm text-slate-700 font-sans">
+                Crie a sua conta gratuita para assistir às aulas e guardar o seu progresso.
+              </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              {onRegisterClick && (
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
+                {onRegisterClick && (
+                  <button
+                    onClick={onRegisterClick}
+                    className="px-6 py-3 bg-[#0d9488] hover:bg-[#0f766e] text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer text-center"
+                  >
+                    Criar Conta Gratuita
+                  </button>
+                )}
+
+                {onLoginClick && (
+                  <button
+                    onClick={onLoginClick}
+                    className="px-6 py-3 bg-[#0a2540] hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer text-center"
+                  >
+                    Entrar na Conta
+                  </button>
+                )}
+
                 <button
-                  onClick={onRegisterClick}
-                  className="px-5 py-2.5 bg-[#0d9488] hover:bg-[#0f766e] text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-sm cursor-pointer"
+                  onClick={onExploreCourses}
+                  className="px-5 py-3 bg-white hover:bg-slate-100 border border-slate-200 text-[#0a2540] text-xs font-semibold rounded-xl transition-colors cursor-pointer text-center"
                 >
-                  Criar Conta Gratuita
+                  Explorar Cursos
                 </button>
-              )}
-
-              {onLoginClick && (
-                <button
-                  onClick={onLoginClick}
-                  className="px-4 py-2.5 bg-[#0a2540] hover:bg-slate-800 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-colors cursor-pointer"
-                >
-                  Iniciar Sessão
-                </button>
-              )}
-
-              <button
-                onClick={onExploreCourses}
-                className="px-4 py-2.5 border border-slate-200 hover:border-slate-400 text-slate-700 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
-              >
-                Ver Catálogo
-              </button>
-            </div>
-          </>
-        )}
+              </div>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

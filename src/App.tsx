@@ -540,8 +540,6 @@ export default function App() {
       const userTkts = await dbGetPaymentTickets(checkedUser.id).catch(() => []);
       setPaymentTickets(userTkts);
     }
-    // Trigger "com_energia" welcoming notification on login
-    triggerPlatformNotification("com_energia");
   };
 
   // --- REGISTER SUCCESS ---
@@ -705,9 +703,8 @@ export default function App() {
       const newProg: UserProgress = {
         courseId,
         progress: 0,
-        completedLessons: [],
+        currentLessonIndex: 0,
         completedQuizzes: [],
-        startedAt: new Date().toLocaleDateString("pt-PT"),
       };
       currentProgressList.push(newProg);
       entryIndex = currentProgressList.length - 1;
@@ -753,13 +750,6 @@ export default function App() {
     };
 
     syncCurrentUser(updatedMe);
-
-    // Trigger logical states "confiante" or "confuso" based on correctness
-    if (isCorrect) {
-      triggerPlatformNotification("confiante");
-    } else {
-      triggerPlatformNotification("confuso");
-    }
   };
 
   // --- SAVE FINAL EXAM RESULT AND GENERATE CERTIFICATE ---
@@ -799,11 +789,9 @@ export default function App() {
       attemptedAt: new Date().toISOString()
     }).catch((err) => console.warn("Could not record exam attempt in Supabase:", err));
 
-    // Dynamic Platform notifications matching user status outcome
+    // Only celebrate with a toast when the student passes the final exam
     if (score >= 80) {
       triggerPlatformNotification("orgulhoso");
-    } else {
-      triggerPlatformNotification("confuso");
     }
 
     // If modal is active and has corresponding details, refresh selectedCourse representation
@@ -1149,48 +1137,112 @@ export default function App() {
       )}
 
       {/* Main Content Area - with left margin offset on desktop ONLY when sidebar is visible */}
-      <div className={`flex-1 flex flex-col min-w-0 ${showSidebar ? "lg:pl-72" : ""} justify-between min-h-screen`}>
+      <div className={`flex-1 flex flex-col min-w-0 ${showSidebar ? "lg:pl-72 pb-20 lg:pb-0" : ""} justify-between min-h-screen`}>
 
         {/* Public Top Navigation Bar (Sem menu lateral - com botões de Entrar e Criar Conta) */}
         {isPublicVisitor && (
-          <header className="w-full bg-white border-b border-slate-200 sticky top-0 z-40 px-4 md:px-8 py-3.5 shadow-2xs" id="landing-page-topbar">
-            <div className="max-w-7xl mx-auto flex items-center justify-between">
-              {/* Brand Logo */}
-              <button 
-                onClick={() => {
-                  setCurrentView("home");
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-                className="flex items-center gap-3 cursor-pointer group text-left"
-              >
-                <img
-                  src="https://ik.imagekit.io/mdsiwq57o/CursaQI/Logotipo.png"
-                  alt="CUrsaQi"
-                  className="h-10 w-10 rounded-full object-cover border border-teal-500/40 group-hover:scale-105 transition-transform"
-                  referrerPolicy="no-referrer"
-                />
-                <div className="flex flex-col">
-                  <span className="font-display font-black text-lg tracking-tight uppercase text-slate-900 leading-none">
-                    CUrsaQi
-                  </span>
-                  <span className="text-[9.5px] font-mono uppercase tracking-wider text-teal-600 font-semibold mt-0.5">
-                    Ensino Prático de Informática
-                  </span>
-                </div>
-              </button>
-
-              {/* Navigation Links */}
-              <nav className="hidden md:flex items-center gap-7 text-xs font-bold uppercase tracking-wider font-sans">
+          <header className="w-full bg-white/95 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-40 px-4 md:px-8 py-3 shadow-2xs" id="landing-page-topbar">
+            <div className="max-w-7xl mx-auto flex flex-col gap-2.5">
+              <div className="flex items-center justify-between gap-2">
+                {/* Brand Logo */}
                 <button 
                   onClick={() => {
                     setCurrentView("home");
                     window.scrollTo({ top: 0, behavior: "smooth" });
                   }}
-                  className={`${currentView === "home" ? "text-[#0d9488]" : "text-slate-600 hover:text-[#0d9488]"} transition-colors cursor-pointer`}
+                  className="flex items-center gap-2.5 sm:gap-3 cursor-pointer group text-left min-w-0"
+                >
+                  <img
+                    src="https://ik.imagekit.io/mdsiwq57o/CursaQI/Logotipo.png"
+                    alt="CUrsaQi"
+                    className="h-9 w-9 sm:h-10 sm:w-10 rounded-full object-cover border border-teal-500/40 group-hover:scale-105 transition-transform shrink-0"
+                    referrerPolicy="no-referrer"
+                  />
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-display font-black text-base sm:text-lg tracking-tight uppercase text-slate-900 leading-none truncate">
+                      CUrsaQi
+                    </span>
+                    <span className="text-[9px] sm:text-[9.5px] font-mono uppercase tracking-wider text-teal-600 font-semibold mt-0.5 truncate">
+                      Ensino Prático de Informática
+                    </span>
+                  </div>
+                </button>
+
+                {/* Desktop Navigation Links */}
+                <nav className="hidden md:flex items-center gap-6 text-xs font-bold uppercase tracking-wider font-sans">
+                  <button 
+                    onClick={() => {
+                      setCurrentView("home");
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${currentView === "home" ? "text-[#0d9488] bg-teal-50/80" : "text-slate-600 hover:text-[#0d9488] hover:bg-slate-50"}`}
+                  >
+                    Início
+                  </button>
+                  <button 
+                    onClick={() => {
+                      if (currentView !== "home") {
+                        setCurrentView("home");
+                        setTimeout(() => handleScrollToCourses(), 100);
+                      } else {
+                        handleScrollToCourses();
+                      }
+                    }}
+                    className="px-3 py-1.5 rounded-lg text-slate-600 hover:text-[#0d9488] hover:bg-slate-50 transition-colors cursor-pointer"
+                  >
+                    Cursos
+                  </button>
+                  <button 
+                    onClick={() => setCurrentView("community")}
+                    className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${currentView === "community" ? "text-[#0d9488] bg-teal-50/80" : "text-slate-600 hover:text-[#0d9488] hover:bg-slate-50"}`}
+                  >
+                    Comunidade
+                  </button>
+                  <button 
+                    onClick={() => setCurrentView("about")}
+                    className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${currentView === "about" ? "text-[#0d9488] bg-teal-50/80" : "text-slate-600 hover:text-[#0d9488] hover:bg-slate-50"}`}
+                  >
+                    Sobre Nós
+                  </button>
+                </nav>
+
+                {/* Auth Actions (Login & Register CTA buttons) */}
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    onClick={() => {
+                      setAuthScreenMode("login");
+                      setCurrentView("auth");
+                    }}
+                    className="px-3 sm:px-3.5 py-2 text-xs font-bold text-slate-700 hover:text-slate-900 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer font-sans"
+                  >
+                    Entrar
+                  </button>
+                  <button
+                    onClick={() => {
+                      setAuthScreenMode("register");
+                      setCurrentView("auth");
+                    }}
+                    className="px-3.5 sm:px-4 py-2 bg-[#0d9488] hover:bg-[#0f766e] text-white text-xs font-bold rounded-xl transition-all shadow-xs hover:shadow cursor-pointer font-sans"
+                  >
+                    Criar Conta
+                  </button>
+                </div>
+              </div>
+
+              {/* Mobile Quick Navigation Pills */}
+              <nav className="flex md:hidden items-center gap-1.5 pt-2 border-t border-slate-100 overflow-x-auto no-scrollbar">
+                <button
+                  onClick={() => {
+                    setCurrentView("home");
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                    currentView === "home" ? "bg-teal-50 text-[#0d9488] font-bold" : "text-slate-600 hover:bg-slate-100"
+                  }`}
                 >
                   Início
                 </button>
-                <button 
+                <button
                   onClick={() => {
                     if (currentView !== "home") {
                       setCurrentView("home");
@@ -1199,45 +1251,27 @@ export default function App() {
                       handleScrollToCourses();
                     }
                   }}
-                  className="text-slate-600 hover:text-[#0d9488] transition-colors cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg text-[11px] font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition-colors cursor-pointer"
                 >
-                  Cursos
+                  Cursos Disponíveis
                 </button>
-                <button 
+                <button
                   onClick={() => setCurrentView("community")}
-                  className={`${currentView === "community" ? "text-[#0d9488]" : "text-slate-600 hover:text-[#0d9488]"} transition-colors cursor-pointer`}
+                  className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                    currentView === "community" ? "bg-teal-50 text-[#0d9488] font-bold" : "text-slate-600 hover:bg-slate-100"
+                  }`}
                 >
                   Comunidade
                 </button>
-                <button 
+                <button
                   onClick={() => setCurrentView("about")}
-                  className={`${currentView === "about" ? "text-[#0d9488]" : "text-slate-600 hover:text-[#0d9488]"} transition-colors cursor-pointer`}
+                  className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                    currentView === "about" ? "bg-teal-50 text-[#0d9488] font-bold" : "text-slate-600 hover:bg-slate-100"
+                  }`}
                 >
                   Sobre Nós
                 </button>
               </nav>
-
-              {/* Auth Actions (Login & Register CTA buttons) */}
-              <div className="flex items-center gap-2.5">
-                <button
-                  onClick={() => {
-                    setAuthScreenMode("login");
-                    setCurrentView("auth");
-                  }}
-                  className="px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-slate-700 hover:text-slate-900 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer font-sans"
-                >
-                  Entrar
-                </button>
-                <button
-                  onClick={() => {
-                    setAuthScreenMode("register");
-                    setCurrentView("auth");
-                  }}
-                  className="px-4 py-2 bg-[#0d9488] hover:bg-[#0f766e] text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-xs cursor-pointer font-sans"
-                >
-                  Criar Conta
-                </button>
-              </div>
             </div>
           </header>
         )}
@@ -1473,13 +1507,9 @@ export default function App() {
         <main className="flex-1 w-full max-w-7xl mx-auto px-4 md:px-8 mt-5 mb-12" id="main-home-layout">
           <div className="flex flex-col space-y-8">
             
-            {/* Welcome Card */}
-              {/* Exactly 1 Welcome Card */}
-              <HomeWelcomeCard
-                currentUser={currentUser}
-                courses={courses}
-                onExploreCourses={handleScrollToCourses}
-                onCourseClick={(course) => handleOpenCourse(course)}
+            {/* Invite Video Section — first card on the landing page for visitors */}
+            {!currentUser && (
+              <InviteVideoSection
                 onRegisterClick={() => {
                   setAuthScreenMode("register");
                   setCurrentView("auth");
@@ -1488,23 +1518,36 @@ export default function App() {
                   setAuthScreenMode("login");
                   setCurrentView("auth");
                 }}
-                onNavigateToView={(view) => setCurrentView(view)}
+                onExploreCourses={handleScrollToCourses}
               />
+            )}
 
-              {/* Invite Video Section — only for visitors */}
-              {!currentUser && (
-                <InviteVideoSection
-                  onRegisterClick={() => {
-                    setAuthScreenMode("register");
-                    setCurrentView("auth");
-                  }}
-                  onLoginClick={() => {
-                    setAuthScreenMode("login");
-                    setCurrentView("auth");
-                  }}
-                  onExploreCourses={handleScrollToCourses}
-                />
-              )}
+            {/* Welcome Card */}
+            <HomeWelcomeCard
+              currentUser={currentUser}
+              courses={courses}
+              onExploreCourses={() => {
+                if (currentUser) {
+                  setCurrentView("courses");
+                } else {
+                  handleScrollToCourses();
+                }
+              }}
+              onCourseClick={(course) => handleOpenCourse(course)}
+              onContinueStudy={(course) => {
+                handleOpenCourse(course);
+                setIsStudying(true);
+              }}
+              onRegisterClick={() => {
+                setAuthScreenMode("register");
+                setCurrentView("auth");
+              }}
+              onLoginClick={() => {
+                setAuthScreenMode("login");
+                setCurrentView("auth");
+              }}
+              onNavigateToView={(view) => setCurrentView(view)}
+            />
 
               {/* Page Content: Student Dashboard OR Visitor Explorer */}
               {currentUser ? (
@@ -1527,44 +1570,46 @@ export default function App() {
               ) : (
                 <div className="space-y-8" id="visitor-explorer-body">
                   {/* Popular Courses Section for Guests */}
-                  <section className="bg-white px-6 py-8 rounded-2xl border border-slate-200/90 shadow-2xs scroll-mt-20" id="popular-courses-anchor">
+                  <section className="bg-white px-5 sm:px-8 py-8 rounded-2xl border border-slate-200 shadow-sm scroll-mt-24" id="popular-courses-anchor">
                     <div className="w-full" id="popular-courses-container">
                       
-                      {/* Heading with layout actions */}
-                      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-100 pb-5 mb-8" id="popular-courses-header">
+                      {/* Heading with search & layout actions */}
+                      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-slate-200 pb-6 mb-7" id="popular-courses-header">
                         <div className="text-left py-1" id="popular-courses-heading-wrap">
                           <h3 className="font-display text-2xl md:text-3xl font-bold text-[#0a2540] tracking-tight" id="courses-sec-title">
                             Cursos Disponíveis
                           </h3>
-                          <div className="w-12 h-[3px] bg-[#0d9488] mt-2 mb-3" />
-                          <p className="text-xs text-slate-500 font-sans" id="courses-sec-byline">
-                            Cursos práticos de Informática, redes e programação criados pelo Formador Aldo Valige.
+                          <p className="text-xs sm:text-sm text-slate-600 font-sans mt-1.5" id="courses-sec-byline">
+                            Escolha o tema que deseja dominar e comece a assistir às aulas práticas passo a passo.
                           </p>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2.5" id="popular-courses-right-actions">
-                          {selectedCategoryId && (
-                            <span className="text-[10px] bg-[#0d9488]/10 text-[#0d9488] px-2.5 py-1.5 rounded-sm font-mono uppercase font-bold">
-                              Filtro: {selectedCategoryId}
-                            </span>
+                        <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto" id="popular-courses-right-actions">
+                          <input
+                            type="text"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            placeholder="Procurar curso (ex: Excel, Redes)..."
+                            className="flex-1 sm:w-64 px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-sans text-slate-800 placeholder:text-slate-400 focus:outline-hidden focus:bg-white focus:border-[#0a2540] transition-all"
+                          />
+                          {(selectedCategoryId || searchQuery) && (
+                            <button
+                              onClick={() => {
+                                setSelectedCategoryId(null);
+                                setSearchQuery("");
+                              }}
+                              className="border border-slate-200 hover:border-[#0a2540] bg-white text-slate-700 hover:text-[#0a2540] transition-colors px-4 py-2.5 text-xs font-bold rounded-xl cursor-pointer font-sans"
+                              id="view-all-courses-btn"
+                            >
+                              Ver Todos
+                            </button>
                           )}
-                          
-                          <button
-                            onClick={() => {
-                              setSelectedCategoryId(null);
-                              setSearchQuery("");
-                            }}
-                            className="border border-slate-200 hover:border-slate-800 text-slate-700 hover:text-slate-900 transition-colors px-4 py-2 text-xs font-semibold tracking-wider uppercase rounded-sm cursor-pointer font-sans"
-                            id="view-all-courses-btn"
-                          >
-                            Mostrar Todos
-                          </button>
                         </div>
                       </div>
 
-                      {/* Course Card Grid: 1 col on mobile, 2 cols on medium, 2-3 cols inside the 8-col desktop layout */}
+                      {/* Course Card Grid: 1 col on mobile, 2 cols on tablet, 3 cols on desktop */}
                       <div 
-                        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-6" 
+                        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" 
                         id="popular-courses-grid"
                       >
                         {filteredCourses.map((course) => (
@@ -1579,22 +1624,19 @@ export default function App() {
                         ))}
 
                         {filteredCourses.length === 0 && (
-                          <div className="col-span-full py-16 bg-slate-50 border border-slate-200/80 rounded-2xl text-center space-y-2" id="courses-empty-card">
-                            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-slate-400 block">
-                              Sem Resultados
-                            </span>
-                            <h4 className="font-semibold text-slate-700 text-sm">Nenhum curso coincide com os termos de busca</h4>
-                            <p className="text-xs text-slate-400 max-w-xs mx-auto font-sans">
-                              Atualize o seu termo de busca nas categorias de ensino ou limpe os filtros para visualizar todo o catálogo.
+                          <div className="col-span-full py-14 px-4 bg-slate-50 border border-slate-200 rounded-2xl text-center space-y-2.5" id="courses-empty-card">
+                            <h4 className="font-bold text-[#0a2540] text-sm">Não encontrámos nenhum curso com esse termo</h4>
+                            <p className="text-xs text-slate-500 max-w-xs mx-auto font-sans">
+                              Experimente limpar a pesquisa para ver todos os cursos práticos disponíveis.
                             </p>
                             <button
                               onClick={() => {
                                 setSelectedCategoryId(null);
                                 setSearchQuery("");
                               }}
-                              className="mt-4 px-4 py-2 border border-[#0d9488] text-[#0d9488] text-xs font-semibold tracking-wide uppercase hover:bg-teal-50 rounded-sm transition-colors cursor-pointer"
+                              className="mt-3 px-5 py-2.5 bg-[#0d9488] hover:bg-[#0f766e] text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
                             >
-                              Limpar Filtros Gerais
+                              Mostrar todos os cursos
                             </button>
                           </div>
                         )}
@@ -1604,24 +1646,23 @@ export default function App() {
                   </section>
 
                   {/* Final CTA Banner */}
-                  <div className="w-full bg-[#0a2540] rounded-2xl px-8 py-10 text-center space-y-5">
-                    <p className="text-xs font-mono font-bold uppercase tracking-widest text-[#0d9488]">Pronto para começar?</p>
-                    <h3 className="font-display font-black text-2xl md:text-3xl text-white leading-tight">
-                      Junte-se a quem já está a aprender<br className="hidden md:block" /> e a crescer profissionalmente.
+                  <div className="w-full bg-[#0a2540] rounded-2xl px-6 sm:px-10 py-10 text-center space-y-4 shadow-sm border border-slate-800">
+                    <h3 className="font-display font-bold text-2xl md:text-3xl text-white leading-tight">
+                      Junte-se a quem já está a aprender<br className="hidden md:block" /> e a evoluir na prática.
                     </h3>
-                    <p className="text-sm text-slate-300 font-sans max-w-md mx-auto">
-                      Crie a sua conta gratuita hoje e tenha acesso imediato ao catálogo de cursos práticos.
+                    <p className="text-xs sm:text-sm text-slate-300 font-sans max-w-md mx-auto leading-relaxed">
+                      Crie a sua conta gratuita em poucos segundos e tenha acesso imediato ao seu painel de estudos.
                     </p>
-                    <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+                    <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2 max-w-md mx-auto sm:max-w-none">
                       <button
                         onClick={() => { setAuthScreenMode("register"); setCurrentView("auth"); }}
-                        className="px-7 py-3 bg-[#0d9488] hover:bg-[#0f766e] text-white text-sm font-bold tracking-wider uppercase rounded-sm transition-colors cursor-pointer font-sans"
+                        className="px-7 py-3.5 bg-[#0d9488] hover:bg-[#0f766e] text-white text-xs sm:text-sm font-bold rounded-xl transition-all shadow-sm cursor-pointer font-sans"
                       >
                         Criar Conta Gratuita
                       </button>
                       <button
                         onClick={() => { setAuthScreenMode("login"); setCurrentView("auth"); }}
-                        className="px-7 py-3 border border-white/30 hover:border-white text-white text-sm font-semibold tracking-wider uppercase rounded-sm transition-colors cursor-pointer font-sans"
+                        className="px-7 py-3.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs sm:text-sm font-bold rounded-xl transition-all cursor-pointer font-sans"
                       >
                         Iniciar Sessão
                       </button>
@@ -1637,34 +1678,34 @@ export default function App() {
       {/* Cookie Consent Verification Banner Layout */}
       {cookiePreference === null && (
         <div 
-          className="fixed bottom-0 inset-x-0 z-50 bg-[#0a2540] border-t-2 border-[#0d9488] p-5 text-white text-left shadow-2xl animate-fade-in font-sans"
+          className="fixed bottom-0 inset-x-0 z-50 bg-[#0a2540] border-t border-slate-800 p-4 sm:p-5 text-white text-left shadow-2xl animate-fade-in font-sans"
           id="cookie-consent-banner"
         >
           <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 text-xs">
             <div className="space-y-1">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-[#0d9488] font-bold block">
-                POLÍTICA DE PRIVACIDADE // VALIDAÇÃO DE COOKIES
+              <span className="text-xs text-[#2dd4bf] font-bold block">
+                Privacidade e Cookies
               </span>
               <p className="text-slate-300 leading-relaxed max-w-4xl">
-                Utilizamos cookies técnicos essenciais de sessão para assegurar o funcionamento da plataforma, acompanhamento do seu progresso nas aulas e segurança no acesso à sua conta. Confirme se autoriza o uso para prosseguir.
+                Utilizamos cookies essenciais para guardar a sua sessão e o seu progresso nas aulas com segurança.
               </p>
             </div>
-            <div className="flex items-center gap-3 w-full lg:w-auto shrink-0 mt-2 lg:mt-0 font-bold uppercase tracking-wider">
+            <div className="flex items-center gap-3 w-full lg:w-auto shrink-0 mt-1 lg:mt-0 font-bold">
               <button
                 type="button"
                 onClick={handleDeclineCookies}
-                className="flex-1 lg:flex-none border border-slate-500 hover:border-white text-slate-300 hover:text-white py-2 px-4 rounded-sm text-[10px] transition-colors cursor-pointer"
+                className="flex-1 lg:flex-none border border-slate-600 hover:border-white text-slate-200 hover:text-white py-2.5 px-4 rounded-xl text-xs transition-colors cursor-pointer"
                 id="cookie-decline-btn"
               >
-                Recusar opcional
+                Apenas essenciais
               </button>
               <button
                 type="button"
                 onClick={handleAcceptCookies}
-                className="flex-1 lg:flex-none bg-[#0d9488] hover:bg-[#0f766e] text-white py-2 px-5 rounded-sm text-[10px] transition-colors cursor-pointer"
+                className="flex-1 lg:flex-none bg-[#0d9488] hover:bg-[#0f766e] text-white py-2.5 px-5 rounded-xl text-xs transition-colors cursor-pointer"
                 id="cookie-accept-btn"
               >
-                Aceitar e prosseguir
+                Aceitar e continuar
               </button>
             </div>
           </div>
@@ -1702,9 +1743,6 @@ export default function App() {
         description={shareModalData.description}
         url={shareModalData.url}
         imageUrl={shareModalData.imageUrl}
-        onCopiedToast={(msg) => {
-          triggerPlatformNotification("com_energia", "Ligação Copiada!", msg);
-        }}
       />
 
       {/* Mandatory Auth-Wall Modal for guests accessing course contents */}

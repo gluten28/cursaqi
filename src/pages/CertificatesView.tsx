@@ -1,11 +1,16 @@
 import React from "react";
-import { Award, ShieldCheck, Calendar, ExternalLink, ShieldAlert, MapPin, Truck } from "lucide-react";
+import { Award, ExternalLink, ShieldAlert, MapPin, Truck, CheckCircle2, Calendar } from "lucide-react";
 import { UserProfile, Course } from "../types";
 
 interface CertificatesViewProps {
   user: UserProfile;
   courses: Course[];
-  onViewCertificate: (course: Course, examScore: number, examDate: string, certificateId: string) => void;
+  onViewCertificate: (
+    course: Course,
+    examScore: number,
+    examDate: string,
+    certificateId: string
+  ) => void;
 }
 
 export default function CertificatesView({
@@ -13,124 +18,181 @@ export default function CertificatesView({
   courses,
   onViewCertificate,
 }: CertificatesViewProps) {
-  // Extract all eligible progress records with an exam score of >= 80
-  const passProgress = user.enrolledCourseProgress?.filter(
-    (p) => p.examScore !== undefined && p.examScore >= 80
-  ) || [];
+  const passProgress =
+    user.enrolledCourseProgress?.filter(
+      (p) => p.examScore !== undefined && p.examScore >= 80
+    ) || [];
 
-  // Match corresponding course objects
-  const certificatesData = passProgress.map((prog) => {
-    const course = courses.find((c) => c.id === prog.courseId);
-    return {
-      progress: prog,
-      course: course,
-    };
-  }).filter((item) => item.course !== undefined) as { progress: any; course: Course }[];
+  const certificatesData = passProgress
+    .map((prog) => {
+      const course = courses.find((c) => c.id === prog.courseId);
+      return {
+        progress: prog,
+        course: course,
+      };
+    })
+    .filter((item) => item.course !== undefined) as { progress: any; course: Course }[];
 
   return (
-    <div className="w-full bg-[#f8fafc] font-sans min-h-screen py-10 px-4" id="certificates-view-tab">
+    <div
+      className="w-full bg-[#f1f5f9] font-sans min-h-screen py-8 px-4 sm:px-6 lg:px-8"
+      id="certificates-view-tab"
+    >
       <div className="w-full max-w-5xl mx-auto space-y-6">
-        
-        {/* Regulatory Notice Banner */}
-        <div className="bg-amber-50 border border-amber-200 text-amber-950 p-4 rounded-xl text-left text-xs leading-relaxed flex items-start gap-3 shadow-2xs" id="cert-view-disclaimer">
-          <ShieldAlert className="h-5 w-5 text-amber-700 shrink-0 mt-0.5" />
-          <div className="space-y-1">
-            <span className="font-bold uppercase tracking-wider text-[11px] block text-amber-950">Aviso Regulamentar • Finalidade do Certificado</span>
-            <p className="text-amber-900 text-xs">
-              Os certificados emitidos pela CUrsaQi são <strong>somente de participação na plataforma</strong> e comprovação de frequência nos cursos práticos livres do Formador Aldo Valige. <strong>Não concedem habilitação acadêmica e NÃO podem ser usados como anexo em concursos de vaga de emprego</strong> ou processos seletivos públicos regulamentados.
+        {/* Page Header */}
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-left">
+          <div>
+            <h1 className="font-display font-bold text-2xl sm:text-3xl text-[#0a2540] tracking-tight">
+              Meus Certificados
+            </h1>
+            <p className="text-sm text-slate-600 mt-1">
+              Consulte e imprima os seus certificados de participação após concluir os exames finais com nota igual ou superior a 80%.
             </p>
+          </div>
+          <div className="px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-3 shrink-0 self-start sm:self-center">
+            <div className="w-10 h-10 rounded-xl bg-[#0a2540] text-white flex items-center justify-center">
+              <Award className="w-5 h-5" />
+            </div>
+            <div>
+              <span className="text-xs font-medium text-slate-500 block">Emitidos</span>
+              <span className="text-xl font-extrabold text-[#0a2540]">
+                {certificatesData.length}
+              </span>
+            </div>
           </div>
         </div>
 
         {/* Info Banner about Physical Certificate */}
-        <div className="bg-[#0a2540] text-white p-6 rounded-xl text-left shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-6" id="physical-cert-promo-banner">
-          <div className="space-y-2 max-w-2xl">
-            <h3 className="font-display font-bold text-lg md:text-xl text-[#0d9488] tracking-tight flex items-center gap-2">
-              <Award className="h-6 w-6 text-[#0d9488]" />
-              Direito a Certificado de Participação Físico
-            </h3>
-            <p className="text-xs text-slate-350 leading-relaxed font-sans">
-              Na nossa plataforma, além do seu certificado digital instantâneo, no final de cada curso concluído você terá direito a um <strong>certificado de participação físico na plataforma</strong>, impresso em papel timbrado institucional de alta gramatura e assinado pela Direção Pedagógica (documento exclusivo de participação na plataforma; não utilizável como anexo em concursos de vaga de emprego).
+        <div
+          className="bg-[#0a2540] text-white p-6 sm:p-8 rounded-2xl border border-slate-800 text-left shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-6"
+          id="physical-cert-promo-banner"
+        >
+          <div className="space-y-2.5 max-w-2xl">
+            <h2 className="font-display font-bold text-lg sm:text-xl text-white tracking-tight flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-[#0d9488] text-white flex items-center justify-center shrink-0">
+                <Award className="h-5 w-5" />
+              </div>
+              <span>Certificado de Participação Físico Impresso</span>
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed font-sans">
+              Além da versão digital imediata, em cada curso concluído tem direito ao{" "}
+              <strong className="text-white">certificado de participação físico na plataforma</strong>, impresso em papel timbrado e assinado pelo formador.
             </p>
-            <p className="text-[11px] text-slate-400 font-sans flex items-center gap-1.5 mt-2">
-              <MapPin className="h-3.5 w-3.5 text-[#0d9488] shrink-0" />
-              Será enviado gratuitamente para a sua morada de registo: <strong className="text-white">{user.address || "Endereço não cadastrado no seu perfil."}</strong>
+            <p className="text-xs text-slate-300 font-sans flex items-center gap-2 pt-1">
+              <MapPin className="h-4 w-4 text-[#2dd4bf] shrink-0" />
+              <span>
+                Morada de entrega registada:{" "}
+                <strong className="text-white">
+                  {user.address || "Endereço ainda não preenchido no seu perfil."}
+                </strong>
+              </span>
             </p>
           </div>
-          <div className="flex flex-col justify-center items-center md:items-end bg-slate-800/40 p-4 border border-slate-700/40 rounded-sm shrink-0">
-            <Truck className="h-8 w-8 text-[#0d9488] mb-1.5" />
-            <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold">Envio Postal Grátis</span>
+          <div className="flex flex-col justify-center items-center bg-[#071a2e] px-5 py-4 border border-slate-800 rounded-xl shrink-0">
+            <Truck className="h-7 w-7 text-[#2dd4bf] mb-1.5" />
+            <span className="text-xs font-bold text-white">Envio Postal Gratuito</span>
+          </div>
+        </div>
+
+        {/* Regulatory Notice Banner */}
+        <div
+          className="bg-amber-50 border border-amber-200 text-amber-950 p-5 rounded-2xl text-left text-xs leading-relaxed flex items-start gap-3.5 shadow-sm"
+          id="cert-view-disclaimer"
+        >
+          <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+            <ShieldAlert className="h-5 w-5" />
+          </div>
+          <div className="space-y-1">
+            <span className="font-bold text-sm block text-amber-950">
+              Nota sobre a finalidade do certificado
+            </span>
+            <p className="text-amber-900 text-xs sm:text-sm leading-relaxed">
+              Os certificados emitidos pela CursaQi são{" "}
+              <strong>somente de participação na plataforma</strong> e comprovação de frequência nos cursos práticos livres do Formador Aldo Valige.{" "}
+              <strong>
+                Não concedem grau académico e não podem ser usados como anexo em concursos de vaga de emprego
+              </strong>{" "}
+              ou processos seletivos públicos regulamentados.
+            </p>
           </div>
         </div>
 
         {certificatesData.length === 0 ? (
-          /* Empty state: No certificates earned yet */
-          <div className="w-full max-w-2xl mx-auto text-center py-16 bg-white border border-slate-200 rounded-sm shadow-xs space-y-6">
-            <Award className="h-16 w-16 text-slate-300 mx-auto" />
-            <div className="space-y-2">
-              <h2 className="font-display font-bold text-xl md:text-2xl text-[#0a2540] tracking-tight">
-                Nenhum Certificado Obtido
+          <div className="w-full bg-white border border-slate-200 rounded-2xl p-12 text-center shadow-sm space-y-4">
+            <div className="w-14 h-14 rounded-2xl bg-slate-100 text-[#0a2540] flex items-center justify-center mx-auto">
+              <Award className="h-7 w-7" />
+            </div>
+            <div className="space-y-1.5">
+              <h2 className="font-display font-bold text-xl text-[#0a2540]">
+                Ainda não possui certificados emitidos
               </h2>
-              <p className="text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
-                Você ainda não possui certificados emitidos. Complete as aulas em vídeo de qualquer curso em que está matriculado e realize o exame final com aproveitamento igual ou superior a <strong>80%</strong> para obter a sua certificação.
+              <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+                Complete as aulas em vídeo de qualquer curso em que está inscrito e realize o exame final com nota igual ou superior a <strong>80%</strong> para emitir o seu certificado.
               </p>
             </div>
           </div>
         ) : (
-          /* Certificates listing grid */
-          <div className="space-y-4">
-            <h3 className="font-display font-bold text-lg text-[#0a2540] text-left border-b border-slate-200 pb-2">
-              Seus Certificados Disponíveis ({certificatesData.length})
-            </h3>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {certificatesData.map(({ progress, course }) => (
-                <div 
-                  key={progress.certificateId} 
-                  className="bg-white border border-slate-200 rounded-sm overflow-hidden flex flex-col justify-between p-5 text-left shadow-xs hover:shadow-sm transition-all"
-                  id={`cert-card-${progress.certificateId}`}
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[9px] font-mono bg-teal-50 text-[#0d9488] border border-teal-200 px-2 py-0.5 rounded-sm uppercase tracking-wider font-bold">
-                        Aproveitamento: {progress.examScore}%
-                      </span>
-                      <span className="text-[9px] font-mono text-slate-400">
-                        {progress.examDate}
-                      </span>
-                    </div>
-
-                    <h4 className="font-display font-bold text-sm text-[#0a2540] line-clamp-2">
-                      {course.title}
-                    </h4>
-
-                    <div className="border-t border-slate-100 pt-2.5 flex flex-col text-[10.5px] font-mono text-slate-500 space-y-0.5">
-                      <span>ID: <strong className="text-slate-700">{progress.certificateId}</strong></span>
-                      <span>Formador: <strong className="text-slate-700">{course.instructorName}</strong></span>
-                    </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {certificatesData.map(({ progress, course }) => (
+              <div
+                key={progress.certificateId}
+                className="bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col justify-between p-6 text-left shadow-sm hover:border-[#0a2540] transition-all"
+                id={`cert-card-${progress.certificateId}`}
+              >
+                <div className="space-y-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1 rounded-lg font-bold">
+                      <CheckCircle2 className="w-3.5 h-3.5 fill-current" />
+                      Aproveitamento: {progress.examScore}%
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-xs text-slate-500 font-medium">
+                      <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                      {progress.examDate}
+                    </span>
                   </div>
 
-                  <div className="border-t border-slate-100 mt-4 pt-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                    <div className="text-[10px] text-slate-400 leading-tight text-left">
-                      <span className="block font-semibold text-[#0d9488]">Certificado Físico:</span>
-                      <span className="block">Pronto para envio para: {user.address ? `${user.address.slice(0, 25)}...` : "Morada não registada"}</span>
-                    </div>
-                    <button
-                      onClick={() => onViewCertificate(course, progress.examScore, progress.examDate, progress.certificateId)}
-                      className="bg-[#0a2540] hover:bg-[#0d9488] text-white text-[11px] font-bold uppercase tracking-wider py-2 px-4 rounded-sm transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" />
-                      <span>Ver Certificado</span>
-                    </button>
+                  <h3 className="font-display font-bold text-base sm:text-lg text-[#0a2540] line-clamp-2">
+                    {course.title}
+                  </h3>
+
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col text-xs text-slate-600 space-y-1">
+                    <span>
+                      Código de registo:{" "}
+                      <strong className="text-[#0a2540]">{progress.certificateId}</strong>
+                    </span>
+                    <span>
+                      Formador: <strong className="text-[#0a2540]">{course.instructorName}</strong>
+                    </span>
                   </div>
                 </div>
-              ))}
-            </div>
+
+                <div className="border-t border-slate-100 mt-5 pt-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                  <div className="text-xs text-slate-500 leading-snug text-left">
+                    <span className="block font-bold text-[#0d9488]">Envio impresso:</span>
+                    <span className="block truncate max-w-[210px]">
+                      {user.address ? user.address : "Preencha a morada no perfil"}
+                    </span>
+                  </div>
+                  <button
+                    onClick={() =>
+                      onViewCertificate(
+                        course,
+                        progress.examScore,
+                        progress.examDate,
+                        progress.certificateId
+                      )
+                    }
+                    className="bg-[#0a2540] hover:bg-[#163a5f] text-white text-xs font-bold py-2.5 px-4 rounded-xl transition-colors cursor-pointer inline-flex items-center justify-center gap-2 shrink-0"
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                    <span>Ver Certificado</span>
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         )}
-
       </div>
     </div>
   );
 }
-
