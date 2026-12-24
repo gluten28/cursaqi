@@ -64,8 +64,8 @@ if (Object.values(firebaseConfig).every(Boolean)) {
 
     void self.registration.showNotification(title, {
       body,
-      icon: "/icon.svg",
-      badge: "/icon.svg",
+      icon: "/icon-192.png",
+      badge: "/icon-192.png",
       data: { url },
     });
   });

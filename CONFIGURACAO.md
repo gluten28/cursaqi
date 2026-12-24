@@ -52,6 +52,26 @@ utilizado; login e cadastro continuam a ser tratados pelo Supabase Auth.
 
 O endpoint `POST /api/send-push` envia notificações para os tokens de um utilizador. É restrito a administradores autenticados.
 
+## Como testar notificações push
+
+1. Abra a aplicação publicada por HTTPS em uma janela normal do Chrome ou Edge.
+   Não use modo anônimo/incognito, porque o Push API pode estar bloqueado.
+2. Entre com uma conta da CUrsaQi.
+3. Abra **Notificações** e clique em **Ativar notificações push**.
+4. Aceite a autorização do navegador.
+5. No Supabase, abra a tabela `push_tokens` e confirme que apareceu uma linha
+   para o utilizador atual.
+6. No Firebase Console, abra **Messaging > Campaigns**.
+7. Crie uma campanha de notificação e use **Send test message**.
+8. Cole o valor `token` da tabela `push_tokens` e envie.
+9. Com a aplicação aberta, deverá aparecer um aviso interno da plataforma.
+   Com a aplicação fechada ou em segundo plano, deverá aparecer uma notificação
+   do sistema.
+
+Para testar o endpoint administrativo `/api/send-push`, use uma sessão de
+administrador autenticado e envie um `POST` com `userId`, `title`, `body` e
+`url`. A resposta deve indicar `successCount` e `failureCount`.
+
 O Firebase Admin não deve usar o ficheiro `serviceAccountKey.json` no
 repositório. No Vercel, configure `FIREBASE_PROJECT_ID`,
 `FIREBASE_CLIENT_EMAIL` e `FIREBASE_PRIVATE_KEY` com os dados da conta de serviço.
