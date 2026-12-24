@@ -13,6 +13,7 @@ export interface SEOMetadata {
 const DEFAULT_TITLE = "CUrsaQi | Cursos Online de Informática com Aldo Valige";
 const DEFAULT_DESCRIPTION = "Plataforma de cursos online na área de Informática com o Formador Aldo Valige. Cursos gratuitos e à venda para quem quer aprender e saber das coisas na área de tecnologia.";
 const DEFAULT_IMAGE = "https://ik.imagekit.io/mdsiwq57o/CursaQI/Logotipo.png";
+const DEFAULT_ORIGIN = "https://www.cursaqi.org";
 
 /**
  * Updates document title and Open Graph / Twitter meta tags dynamically
@@ -23,7 +24,7 @@ export function updateSEOTags(meta: SEOMetadata) {
   const title = meta.title ? `${meta.title} | CUrsaQi` : DEFAULT_TITLE;
   const description = meta.description || DEFAULT_DESCRIPTION;
   const imageUrl = meta.imageUrl || DEFAULT_IMAGE;
-  const url = meta.url || (typeof window !== "undefined" ? window.location.href : "https://cursaqi.com");
+  const url = meta.url || (typeof window !== "undefined" ? window.location.href : DEFAULT_ORIGIN);
 
   // Document title
   document.title = title;
@@ -74,6 +75,6 @@ export function resetDefaultSEO() {
     title: undefined,
     description: DEFAULT_DESCRIPTION,
     imageUrl: DEFAULT_IMAGE,
-    url: typeof window !== "undefined" ? window.location.origin : "https://cursaqi.com"
+    url: typeof window !== "undefined" ? window.location.origin : DEFAULT_ORIGIN
   });
 }

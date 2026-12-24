@@ -718,20 +718,6 @@ export async function authSignIn(email: string, password: string): Promise<UserP
   return await dbGetSingleUserProfile(data.user.id);
 }
 
-export async function authSignInWithGoogle() {
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: {
-      redirectTo: `${window.location.origin}/auth/callback`,
-      queryParams: {
-        prompt: "select_account",
-      },
-    },
-  });
-
-  if (error) throw error;
-}
-
 export async function authGetCurrentUserProfile(): Promise<UserProfile | null> {
   const { data, error } = await supabase.auth.getSession();
   if (error) throw error;

@@ -1,5 +1,21 @@
 # Configuração do CUrsaQi
 
+## Domínio e verificação Google
+
+O domínio principal deve ser `https://www.cursaqi.org`.
+
+No Google Cloud Console:
+
+1. Abra APIs & Services > OAuth consent screen.
+2. Em Homepage URL, use `https://www.cursaqi.org/`.
+3. Em Privacy policy URL, use `https://www.cursaqi.org/politica-de-privacidade`.
+4. Em Terms of service URL, use `https://www.cursaqi.org/termos-de-uso`.
+5. Verifique a propriedade do domínio no Google Search Console ou Cloud Console.
+6. Aguarde a atualização dos sistemas do Google, conforme indicado pela plataforma.
+
+O código pode preparar os URLs e a página de privacidade, mas a propriedade do
+domínio deve ser confirmada na conta Google que controla o projeto.
+
 ## Variáveis de ambiente
 
 Copie `.env.example` para `.env.local` e preencha:
@@ -12,6 +28,7 @@ Copie `.env.example` para `.env.local` e preencha:
 - `VITE_FIREBASE_STORAGE_BUCKET`
 - `VITE_FIREBASE_MESSAGING_SENDER_ID`
 - `VITE_FIREBASE_APP_ID`
+- `VITE_FIREBASE_MEASUREMENT_ID` (opcional)
 - `VITE_FIREBASE_VAPID_KEY`
 - `VITE_SENTRY_DSN` (opcional)
 
@@ -21,13 +38,6 @@ No Vercel, configure também:
 - `FIREBASE_PROJECT_ID`
 - `FIREBASE_CLIENT_EMAIL`
 - `FIREBASE_PRIVATE_KEY`
-
-## Google OAuth
-
-1. No painel do Supabase, abra Authentication > Providers > Google.
-2. Ative o Google e adicione o Client ID e Client Secret do Google Cloud.
-3. Configure o redirect URI do Supabase no Google Cloud.
-4. Adicione `https://SEU-DOMINIO/auth/callback` à lista de Redirect URLs permitidas no Supabase.
 
 ## Firebase Cloud Messaging
 
@@ -41,3 +51,16 @@ utilizado; login e cadastro continuam a ser tratados pelo Supabase Auth.
 5. Execute `schema_push_tokens.sql` no editor SQL do Supabase.
 
 O endpoint `POST /api/send-push` envia notificações para os tokens de um utilizador. É restrito a administradores autenticados.
+
+O Firebase Admin não deve usar o ficheiro `serviceAccountKey.json` no
+repositório. No Vercel, configure `FIREBASE_PROJECT_ID`,
+`FIREBASE_CLIENT_EMAIL` e `FIREBASE_PRIVATE_KEY` com os dados da conta de serviço.
+
+Os valores correspondem aos campos do JSON da conta de serviço:
+
+- `project_id` -> `FIREBASE_PROJECT_ID`
+- `client_email` -> `FIREBASE_CLIENT_EMAIL`
+- `private_key` -> `FIREBASE_PRIVATE_KEY`
+
+No valor `FIREBASE_PRIVATE_KEY`, mantenha a chave completa entre aspas e
+substitua quebras de linha reais por `\n`.

@@ -15,4 +15,4 @@ Disallow: /?view=history
 Disallow: /?view=certificates
 
 # Sitemap reference
-Sitemap: https://cursaqi.com/sitemap.xml
+Sitemap: https://www.cursaqi.org/sitemap.xml

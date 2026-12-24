@@ -36,34 +36,41 @@ export default function PrivacyPolicyView() {
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-[#0a2540]">2. Dados recolhidos</h2>
-            <p>Podemos recolher:</p>
+            <h2 className="text-lg font-bold text-[#0a2540]">2. Dados recolhidos pela aplicação</h2>
+            <p>
+              A CUrsaQi recolhe apenas os dados necessários para prestar os serviços
+              solicitados. Dependendo do uso da plataforma, podemos recolher:
+            </p>
             <ul className="ml-5 list-disc space-y-1">
-              <li>nome, endereço de e-mail, WhatsApp e morada;</li>
-              <li>dados de autenticação, perfil e preferências;</li>
-              <li>cursos inscritos, progresso, aulas vistas e respostas a quizzes;</li>
-              <li>pagamentos, comprovativos e estado de aprovação;</li>
-              <li>mensagens enviadas à comunidade ou suporte;</li>
-              <li>dados técnicos, endereço IP, dispositivo e registos de erros;</li>
-              <li>token do Firebase Cloud Messaging, quando o utilizador ativa notificações push.</li>
+              <li>dados de conta: nome completo, e-mail, palavra-passe protegida, WhatsApp e morada;</li>
+              <li>dados de perfil: fotografia, preferências, favoritos e tipo de plano;</li>
+              <li>dados de aprendizagem: cursos inscritos, progresso, aulas vistas, quizzes, resultados de exames e certificados;</li>
+              <li>dados de pagamento: curso adquirido, método escolhido, referência da transação, comprovativo, estado do ticket e notas de revisão;</li>
+              <li>dados de comunicação: mensagens enviadas à comunidade ou suporte e nome escolhido para participar;</li>
+              <li>dados técnicos: endereço IP, tipo de navegador, dispositivo, páginas acedidas, hora de acesso e registos de erros;</li>
+              <li>identificador de notificações push, apenas após o utilizador conceder permissão.</li>
             </ul>
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-[#0a2540]">3. Finalidades</h2>
+            <h2 className="text-lg font-bold text-[#0a2540]">3. Como usamos os dados</h2>
             <p>
-              Os dados são utilizados para criar e proteger a conta, disponibilizar cursos,
-              guardar progresso, emitir certificados, processar pagamentos, responder a
-              pedidos de suporte, melhorar a plataforma e enviar notificações solicitadas.
+              Usamos os dados para criar e autenticar contas, disponibilizar cursos,
+              guardar o progresso, emitir certificados, validar pagamentos, responder a
+              pedidos de suporte, proteger a plataforma contra fraude e abuso, manter
+              preferências, enviar notificações solicitadas e corrigir erros técnicos.
+              Não usamos os dados para vender produtos ou serviços de terceiros.
             </p>
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-[#0a2540]">4. Autenticação Google</h2>
+            <h2 className="text-lg font-bold text-[#0a2540]">4. Base e consentimento</h2>
             <p>
-              O login com Google é realizado pelo Supabase Auth. A CUrsaQi recebe os dados
-              necessários para criar ou identificar o perfil, como nome, e-mail e fotografia,
-              conforme as permissões concedidas. A CUrsaQi não usa o Firebase para autenticação.
+              O tratamento ocorre para executar os serviços solicitados, cumprir obrigações
+              legais, proteger interesses legítimos da CUrsaQi e, quando necessário, com base
+              no consentimento do utilizador. A autorização de notificações push pode ser
+              retirada nas definições do navegador ou através do controlo disponível na
+              plataforma.
             </p>
           </section>
 
@@ -72,17 +79,21 @@ export default function PrivacyPolicyView() {
             <p>
               O Firebase Cloud Messaging é usado exclusivamente para notificações push.
               O token só é criado após autorização do utilizador e pode ser removido quando
-              o utilizador desativa as notificações no navegador ou termina a sessão.
+              o utilizador desativa as notificações no navegador. O Firebase não é usado
+              para autenticação da conta.
             </p>
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-[#0a2540]">6. Serviços terceiros</h2>
+            <h2 className="text-lg font-bold text-[#0a2540]">6. Serviços terceiros e partilha</h2>
             <p>
               Utilizamos Supabase para autenticação, base de dados e armazenamento; Firebase
               Cloud Messaging para notificações; Sentry para registo de erros, quando
               configurado; e fornecedores de alojamento e análise necessários ao serviço.
-              Cada fornecedor trata os dados segundo as suas políticas e salvaguardas.
+              Estes fornecedores recebem apenas os dados necessários à sua função. Não
+              vendemos dados pessoais e não os partilhamos para publicidade independente.
+              Podemos divulgar dados quando exigido por lei ou para proteger direitos,
+              segurança e prevenção de fraude.
             </p>
           </section>
 
@@ -118,10 +129,30 @@ export default function PrivacyPolicyView() {
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-[#0a2540]">10. Alterações</h2>
+            <h2 className="text-lg font-bold text-[#0a2540]">10. Menores</h2>
+            <p>
+              A plataforma pode ser utilizada por menores apenas com autorização e
+              acompanhamento do responsável legal. Se identificar que recolhemos dados de
+              uma criança sem autorização adequada, contacte-nos para solicitar a remoção.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-lg font-bold text-[#0a2540]">11. Alterações</h2>
             <p>
               Esta política pode ser atualizada. A data de revisão será alterada e,
               quando necessário, será apresentado um aviso adicional.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-lg font-bold text-[#0a2540]">12. Contacto</h2>
+            <p>
+              Para exercer direitos de privacidade ou fazer perguntas, contacte{" "}
+              <a className="font-semibold text-[#0d9488] hover:underline" href="mailto:infotechvalige@proton.me">
+                infotechvalige@proton.me
+              </a>.
+              Responderemos dentro dos prazos exigidos pela legislação aplicável.
             </p>
           </section>
         </div>

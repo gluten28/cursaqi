@@ -12,7 +12,7 @@ export interface ShareOptions {
  * Builds the canonical full URL for a course or the home page
  */
 export function getFullShareUrl(courseId?: string): string {
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://cursaqi.com";
+  const origin = typeof window !== "undefined" ? window.location.origin : "https://www.cursaqi.org";
   const path = typeof window !== "undefined" ? window.location.pathname : "/";
   if (courseId) {
     return `${origin}${path}?course=${encodeURIComponent(courseId)}`;

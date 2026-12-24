@@ -23,5 +23,13 @@ export function getRouteForView(view: string) {
 }
 
 export function getViewForPath(pathname: string) {
-  return ROUTE_VIEWS[pathname];
+  const normalizedPath = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  return ROUTE_VIEWS[normalizedPath];
+}
+
+export function shouldRedirectToView(pathname: string, search: string) {
+  if (pathname === "/auth/callback") return false;
+  if (getViewForPath(pathname)) return false;
+  if (search.includes("course=")) return false;
+  return true;
 }

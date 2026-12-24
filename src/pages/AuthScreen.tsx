@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { Eye, EyeOff, ArrowLeft, Lock, Mail, User, Phone, MapPin, Chrome } from "lucide-react";
+import { Eye, EyeOff, ArrowLeft, Lock, Mail, User, Phone, MapPin } from "lucide-react";
 import { UserProfile } from "../types";
-import { authSignIn, authSignInWithGoogle, authSignUp } from "../supabase";
+import { authSignIn, authSignUp } from "../supabase";
 
 interface AuthScreenProps {
   onLoginSuccess: (user: UserProfile) => void;
@@ -32,17 +32,6 @@ export default function AuthScreen({
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
   const [loading, setLoading] = useState(false);
-
-  const handleGoogleSignIn = async () => {
-    setErrorMsg("");
-    setLoading(true);
-    try {
-      await authSignInWithGoogle();
-    } catch (err: any) {
-      setErrorMsg(err.message || "Não foi possível iniciar sessão com o Google.");
-      setLoading(false);
-    }
-  };
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -190,22 +179,6 @@ export default function AuthScreen({
 
         {/* Form Content */}
         <div className="p-6 sm:p-7" id="auth-form-wrapper">
-          <button
-            type="button"
-            onClick={handleGoogleSignIn}
-            disabled={loading}
-            className="w-full mb-5 inline-flex items-center justify-center gap-2.5 border border-slate-300 bg-white hover:bg-slate-50 text-[#0a2540] text-xs font-bold py-3 rounded-xl transition-colors disabled:opacity-50"
-          >
-            <Chrome className="h-4 w-4 text-[#0d9488]" />
-            <span>{authMode === "login" ? "Entrar" : "Criar conta"} com Google</span>
-          </button>
-
-          <div className="flex items-center gap-3 mb-5 text-[10px] uppercase tracking-wider text-slate-400">
-            <span className="h-px flex-1 bg-slate-200" />
-            <span>ou use o formulário</span>
-            <span className="h-px flex-1 bg-slate-200" />
-          </div>
-
           {errorMsg && (
             <div
               role="alert"

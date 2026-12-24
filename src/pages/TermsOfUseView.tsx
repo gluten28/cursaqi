@@ -35,8 +35,7 @@ export default function TermsOfUseView() {
             <p>
               O utilizador deve fornecer informações corretas, proteger a sua palavra-passe
               e informar-nos sobre uso não autorizado. A conta é pessoal e não deve ser
-              partilhada. O acesso através do Google depende das condições da conta Google
-              utilizada.
+              partilhada.
             </p>
           </section>
 
@@ -110,6 +109,19 @@ export default function TermsOfUseView() {
               <a className="font-semibold text-[#0d9488] hover:underline" href="mailto:infotechvalige@proton.me">
                 infotechvalige@proton.me
               </a>.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-lg font-bold text-[#0a2540]">11. Privacidade</h2>
+            <p>
+              O tratamento dos dados pessoais é explicado na{" "}
+              <Link
+                to="/politica-de-privacidade"
+                className="font-semibold text-[#0d9488] hover:underline"
+              >
+                Política de Privacidade da CUrsaQi
+              </Link>.
             </p>
           </section>
         </div>

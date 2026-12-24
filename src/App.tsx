@@ -58,9 +58,13 @@ import {
 import { initialCourses, initialCategories, initialVideos, initialQuizzes, initialMaterials, initialBanners, initialUsers } from "./data";
 import { Course, Category, CourseVideo, Quiz, PromoBanner, UserProfile, UserProgress, PlatformNotification, DidacticMaterial, PaymentMethod, PaymentTicket, PREMIUM_SUBSCRIPTION_ID, PREMIUM_SUBSCRIPTION_PRICE, PREMIUM_SUBSCRIPTION_DAYS } from "./types";
 import { ArrowUpRight, GraduationCap, Sparkles, Megaphone, User, Lock, Award, ShieldAlert, CheckCircle2, X } from "lucide-react";
-import { listenForForegroundPush, requestPushToken } from "./services/pushNotifications";
-import { getRouteForView, getViewForPath } from "./utils/routeUtils";
+import {
+  getRouteForView,
+  getViewForPath,
+  shouldRedirectToView,
+} from "./utils/routeUtils";
 import LegalFooter from "./components/LegalFooter";
+import InstallAppPrompt from "./components/InstallAppPrompt";
 
 const AdminPanel = lazy(() => import("./pages/admin/AdminPanel"));
 const AuthScreen = lazy(() => import("./pages/AuthScreen"));
@@ -87,15 +91,44 @@ function PageLoader() {
   );
 }
 
+function readCachedArray<T>(key: string): T[] {
+  try {
+    const value = localStorage.getItem(key);
+    if (!value) return [];
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function cacheArray(key: string, value: unknown[]) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Storage quotas should not block the application.
+  }
+}
+
 export default function App() {
   const location = useLocation();
   const navigate = useNavigate();
   // Core data banks
-  const [courses, setCourses] = useState<Course[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [videos, setVideos] = useState<CourseVideo[]>([]);
-  const [quizzes, setQuizzes] = useState<Quiz[]>([]);
-  const [allMaterials, setAllMaterials] = useState<DidacticMaterial[]>([]);
+  const [courses, setCourses] = useState<Course[]>(() =>
+    readCachedArray<Course>("cursaqi_courses_v2")
+  );
+  const [categories, setCategories] = useState<Category[]>(() =>
+    readCachedArray<Category>("cursaqi_categories_v2")
+  );
+  const [videos, setVideos] = useState<CourseVideo[]>(() =>
+    readCachedArray<CourseVideo>("cursaqi_videos_v2")
+  );
+  const [quizzes, setQuizzes] = useState<Quiz[]>(() =>
+    readCachedArray<Quiz>("cursaqi_quizzes_v2")
+  );
+  const [allMaterials, setAllMaterials] = useState<DidacticMaterial[]>(() =>
+    readCachedArray<DidacticMaterial>("cursaqi_materials_v2")
+  );
   const [banners, setBanners] = useState<PromoBanner[]>(() => {
     try {
       const local = localStorage.getItem("cursaqi_banners_v2");
@@ -105,7 +138,7 @@ export default function App() {
     }
   });
   const [adminUsers, setAdminUsers] = useState<UserProfile[]>([]);
-  const [isAppLoading, setIsAppLoading] = useState(true);
+  const [isAppLoading, setIsAppLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [pushStatus, setPushStatus] = useState<
@@ -154,7 +187,7 @@ export default function App() {
     imageUrl?: string;
   }>({
     title: "CUrsaQi",
-    url: typeof window !== "undefined" ? window.location.origin : "https://cursaqi.com"
+    url: typeof window !== "undefined" ? window.location.origin : "https://www.cursaqi.org"
   });
 
   // Auth Wall state (mandatory account creation to view contents)
@@ -187,16 +220,20 @@ export default function App() {
     let unsubscribe: (() => void) | undefined;
     let mounted = true;
 
-    void listenForForegroundPush((payload) => {
-      showToast(
-        "com_energia",
-        payload.title || "Nova notificação",
-        payload.body || "Tem uma nova atualização na CUrsaQi."
-      );
-    }).then((listener) => {
-      if (mounted) unsubscribe = listener;
-      else listener();
-    });
+    void import("./services/pushNotifications")
+      .then(({ listenForForegroundPush }) =>
+        listenForForegroundPush((payload) => {
+          showToast(
+            "com_energia",
+            payload.title || "Nova notificação",
+            payload.body || "Tem uma nova atualização na CUrsaQi."
+          );
+        })
+      )
+      .then((listener) => {
+        if (mounted) unsubscribe = listener;
+        else listener();
+      });
 
     return () => {
       mounted = false;
@@ -206,6 +243,7 @@ export default function App() {
 
   const handleEnablePush = async () => {
     try {
+      const { requestPushToken } = await import("./services/pushNotifications");
       const token = await requestPushToken();
       if (!token) {
         setPushStatus("denied");
@@ -261,14 +299,27 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (location.pathname === "/auth/callback") return;
     const routeView = getViewForPath(location.pathname);
-    if (routeView) setCurrentView(routeView);
+    if (routeView) {
+      setCurrentView(routeView);
+      if (routeView === "terms") {
+        updateSEOTags({
+          title: "Termos de Uso",
+          description: "Termos de Uso da plataforma CUrsaQi.",
+          url: "https://www.cursaqi.org/termos-de-uso",
+        });
+      } else if (routeView === "privacy") {
+        updateSEOTags({
+          title: "Política de Privacidade",
+          description: "Como a CUrsaQi recolhe, usa, protege e partilha dados pessoais.",
+          url: "https://www.cursaqi.org/politica-de-privacidade",
+        });
+      }
+    }
   }, [location.pathname]);
 
   useEffect(() => {
-    if (location.pathname === "/auth/callback") return;
-    if (location.search.includes("course=")) return;
+    if (!shouldRedirectToView(location.pathname, location.search)) return;
     const targetRoute = getRouteForView(currentView);
     if (location.pathname !== targetRoute) {
       navigate(targetRoute, { replace: true });
@@ -324,12 +375,11 @@ export default function App() {
   // Load all states on mounting from Supabase
   useEffect(() => {
     async function loadData() {
-      setIsAppLoading(true);
       setLoadError("");
       try {
-        // Ensure DB has tables seeded if empty
-        await seedDatabaseIfEmpty();
-        await seedCatalogIfMissing();
+        // Seeding is administrative maintenance and must not delay page opening.
+        void seedDatabaseIfEmpty();
+        void seedCatalogIfMissing();
 
         // Fetch all values from Supabase DB (except users)
         const [dbCats, dbCourses, dbVids, dbQuizzes, dbBans, dbMethods, dbMats] = await Promise.all([
@@ -342,13 +392,7 @@ export default function App() {
           dbGetAllMaterials().catch(() => [])
         ]);
 
-        // Get real enrollment counts for each course securely
-        const coursesWithRealCounts = dbCourses ? await Promise.all(
-          dbCourses.map(async (course) => {
-            const count = await dbGetCourseEnrollmentCount(course.id);
-            return { ...course, enrolledStudentsCount: count };
-          })
-        ) : [];
+        const coursesWithRealCounts = dbCourses || [];
 
         if (dbCats && dbCats.length > 0) {
           // Map categories and compute the course counts dynamically
@@ -365,7 +409,10 @@ export default function App() {
           setCategories([]);
         }
 
-        if (coursesWithRealCounts.length > 0) setCourses(coursesWithRealCounts);
+        if (coursesWithRealCounts.length > 0) {
+          setCourses(coursesWithRealCounts);
+          cacheArray("cursaqi_courses_v2", coursesWithRealCounts);
+        }
         if (dbVids && dbVids.length > 0) setVideos(dbVids);
         if (dbQuizzes) setQuizzes(dbQuizzes);
 
@@ -380,6 +427,24 @@ export default function App() {
           localStorage.setItem("cursaqi_banners_v2", JSON.stringify(dbBans));
         }
         if (dbMethods) setPaymentMethods(dbMethods);
+
+        cacheArray("cursaqi_categories_v2", dbCats);
+        cacheArray("cursaqi_videos_v2", dbVids);
+        cacheArray("cursaqi_quizzes_v2", dbQuizzes);
+        cacheArray("cursaqi_materials_v2", dbMats);
+
+        // Enrollment counts are secondary and update without blocking the page.
+        void Promise.all(
+          dbCourses.map(async (course) => ({
+            ...course,
+            enrolledStudentsCount: await dbGetCourseEnrollmentCount(course.id),
+          }))
+        ).then((coursesWithCounts) => {
+          setCourses(coursesWithCounts);
+          cacheArray("cursaqi_courses_v2", coursesWithCounts);
+        });
+
+        setIsAppLoading(false);
 
         // Current active session synced with Supabase Auth and DB profile
         const authProfile = await authGetCurrentUserProfile();
@@ -1215,6 +1280,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#f8fafc] flex flex-col lg:flex-row font-sans selection:bg-[#0d9488]/20" id="cursaqi-react-root">
+      <InstallAppPrompt />
       
       {/* Menu Lateral (Sidebar) - Apenas exibido para utilizadores autenticados */}
       {showSidebar && (
@@ -1824,10 +1890,12 @@ export default function App() {
         </main>
       )}
       </Suspense>
-      <LegalFooter
-        hasSidebar={showSidebar}
-        hasMobileNavigation={showSidebar}
-      />
+      {isPublicVisitor && currentView === "home" && (
+        <LegalFooter
+          hasSidebar={false}
+          hasMobileNavigation={false}
+        />
+      )}
       </div>
 
       {/* Cookie Consent Verification Banner Layout */}

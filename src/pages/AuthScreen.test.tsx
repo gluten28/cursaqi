@@ -1,23 +1,14 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import AuthScreen from "./AuthScreen";
-
-const { authSignInWithGoogle } = vi.hoisted(() => ({
-  authSignInWithGoogle: vi.fn(),
-}));
 
 vi.mock("../supabase", () => ({
   authSignIn: vi.fn(),
   authSignUp: vi.fn(),
-  authSignInWithGoogle,
 }));
 
 describe("AuthScreen", () => {
-  beforeEach(() => {
-    authSignInWithGoogle.mockReset();
-  });
-
-  it("starts Google OAuth from the login screen", async () => {
+  it("shows only email and password authentication", () => {
     render(
       <AuthScreen
         onLoginSuccess={vi.fn()}
@@ -27,7 +18,8 @@ describe("AuthScreen", () => {
       />
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /entrar com google/i }));
-    await vi.waitFor(() => expect(authSignInWithGoogle).toHaveBeenCalledOnce());
+    expect(screen.getByLabelText("E-mail")).toBeInTheDocument();
+    expect(screen.getByLabelText("Palavra-passe")).toBeInTheDocument();
+    expect(screen.queryByText(/google/i)).not.toBeInTheDocument();
   });
 });

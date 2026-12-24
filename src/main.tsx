@@ -25,4 +25,6 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 );
 
-registerSW({immediate: true});
+window.addEventListener("load", () => {
+  window.setTimeout(() => registerSW({immediate: true}), 1500);
+}, {once: true});
