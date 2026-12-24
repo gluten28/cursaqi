@@ -111,7 +111,7 @@ export default function Sidebar({
     <>
       {/* Mobile Top Bar */}
       <div
-        className="lg:hidden w-full bg-[#0a2540] text-white h-16 px-4 flex items-center justify-between sticky top-0 z-40 border-b border-slate-800"
+        className="lg:hidden fixed top-0 inset-x-0 bg-[#0a2540] text-white h-16 px-4 flex items-center justify-between z-40 border-b border-slate-800"
         id="cursaqi-mobile-bar"
       >
         <button

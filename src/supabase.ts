@@ -718,6 +718,71 @@ export async function authSignIn(email: string, password: string): Promise<UserP
   return await dbGetSingleUserProfile(data.user.id);
 }
 
+export async function authSignInWithGoogle() {
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: `${window.location.origin}/auth/callback`,
+      queryParams: {
+        prompt: "select_account",
+      },
+    },
+  });
+
+  if (error) throw error;
+}
+
+export async function authGetCurrentUserProfile(): Promise<UserProfile | null> {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+  const authUser = data.session?.user;
+  if (!authUser) return null;
+
+  const existingProfile = await dbGetSingleUserProfile(authUser.id);
+  if (existingProfile) return existingProfile;
+
+  const metadata = authUser.user_metadata ?? {};
+  const profile: UserProfile = {
+    id: authUser.id,
+    fullName:
+      metadata.full_name ||
+      metadata.name ||
+      authUser.email?.split("@")[0] ||
+      "Utilizador CUrsaQi",
+    email: authUser.email || "",
+    whatsapp: metadata.whatsapp || "",
+    address: metadata.address || "",
+    role: "user",
+    enrolledCourseProgress: [],
+    favorites: [],
+    planType: "gratuito",
+    avatarUrl: metadata.avatar_url || metadata.picture,
+    quizAnswersTrack: {},
+    watchedVideos: {},
+  };
+
+  const { error: profileError } = await supabase
+    .from("users")
+    .upsert(mapUserToDB(profile), { onConflict: "id" });
+
+  if (profileError) throw profileError;
+  return profile;
+}
+
+export async function dbSavePushToken(userId: string, token: string) {
+  const { error } = await supabase.from("push_tokens").upsert(
+    {
+      user_id: userId,
+      token,
+      platform: "web",
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "token" }
+  );
+
+  if (error) throw error;
+}
+
 // --- COURSE ENROLLMENT COUNT ---
 export async function dbGetCourseEnrollmentCount(courseId: string): Promise<number> {
   // Use a secure RPC function to count enrollments bypassing RLS safely

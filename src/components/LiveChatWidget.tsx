@@ -158,7 +158,7 @@ export default function LiveChatWidget({ currentUser }: LiveChatWidgetProps) {
   return (
     <>
       {/* Floating Support Trigger Button */}
-      <div className="fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-40 flex flex-col items-end">
+      <div className="fixed bottom-[10.5rem] lg:bottom-20 right-4 sm:right-6 z-40 flex flex-col items-end">
         {!isOpen && unreadCount > 0 && (
           <div className="mb-2 bg-[#0a2540] text-white text-xs px-3.5 py-1.5 rounded-xl shadow-md border border-slate-700">
             <span>
@@ -170,24 +170,20 @@ export default function LiveChatWidget({ currentUser }: LiveChatWidgetProps) {
 
         <button
           onClick={() => setIsOpen(!isOpen)}
-          className="relative flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-lg transition-colors cursor-pointer bg-[#0a2540] hover:bg-[#163a5f] text-white border border-slate-700"
+          className="relative flex h-12 w-12 items-center justify-center rounded-full shadow-lg transition-colors cursor-pointer bg-[#0a2540] hover:bg-[#163a5f] text-white border border-slate-700"
           aria-label={isOpen ? "Fechar suporte" : "Abrir suporte FalaQI"}
           title="FalaQI - Suporte ao Estudante"
           id="whatsapp-support-floating-button"
         >
-          <div className="w-7 h-7 rounded-xl bg-[#0d9488] text-white flex items-center justify-center">
+          <div className="w-8 h-8 rounded-full bg-[#0d9488] text-white flex items-center justify-center">
             {isOpen ? (
               <X className="w-4 h-4" />
             ) : (
               <MessageCircle className="w-4 h-4 fill-current" />
             )}
           </div>
-          <span className="font-sans font-bold text-xs">
-            {isOpen ? "Fechar suporte" : "Suporte FalaQI"}
-          </span>
-
           {!isOpen && unreadCount > 0 && (
-            <span className="bg-rose-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
+            <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">
               {unreadCount}
             </span>
           )}
@@ -197,7 +193,7 @@ export default function LiveChatWidget({ currentUser }: LiveChatWidgetProps) {
       {/* Support Chat Window Panel */}
       {isOpen && (
         <div
-          className="fixed bottom-36 lg:bottom-22 right-4 sm:right-6 z-50 w-[calc(100vw-2rem)] sm:w-[400px] h-[520px] max-h-[75vh] bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden font-sans"
+          className="fixed bottom-[10.5rem] lg:bottom-22 right-4 sm:right-6 z-50 w-[calc(100vw-2rem)] sm:w-[400px] h-[520px] max-h-[75vh] bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden font-sans"
           id="whatsapp-support-window-panel"
         >
           {/* Header */}

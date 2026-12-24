@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+import React, { lazy, Suspense, useState, useEffect } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import Sidebar from "./components/Sidebar";
 import Categories from "./components/Categories";
 import CtaBanners from "./components/CtaBanners";
@@ -6,22 +7,6 @@ import CourseCard from "./components/CourseCard";
 import HomeWelcomeCard from "./components/HomeWelcomeCard";
 import CoursesTvTicker from "./components/CoursesTvTicker";
 import InviteVideoSection from "./components/InviteVideoSection";
-import CourseModal from "./components/CourseModal";
-import AdminPanel from "./pages/admin/AdminPanel";
-import AuthScreen from "./pages/AuthScreen";
-import CertificateModal from "./components/CertificateModal";
-import CommunityView from "./pages/CommunityView";
-
-// Modular Student Subviews Layout Components
-import AboutView from "./pages/AboutView";
-import CoursesCatalogView from "./pages/CoursesCatalogView";
-import ProfileView from "./pages/ProfileView";
-import HistoryView from "./pages/HistoryView";
-import CertificatesView from "./pages/CertificatesView";
-import CourseDetailView from "./pages/CourseDetailView";
-import HomeDashboardView from "./pages/HomeDashboardView";
-import UserPaymentsView from "./pages/UserPaymentsView";
-import PurchaseModal from "./components/PurchaseModal";
 import NotificationCenter, { MAPPED_ACTIONS } from "./components/NotificationCenter";
 import ToastContainer from "./components/ToastContainer";
 import ShareModal from "./components/ShareModal";
@@ -66,13 +51,45 @@ import {
   dbUpdateTicketStatus,
   dbSavePaymentMethod,
   dbCheckAndExpirePremium,
-  seedCatalogIfMissing
+  seedCatalogIfMissing,
+  authGetCurrentUserProfile,
+  dbSavePushToken
 } from "./supabase";
 import { initialCourses, initialCategories, initialVideos, initialQuizzes, initialMaterials, initialBanners, initialUsers } from "./data";
 import { Course, Category, CourseVideo, Quiz, PromoBanner, UserProfile, UserProgress, PlatformNotification, DidacticMaterial, PaymentMethod, PaymentTicket, PREMIUM_SUBSCRIPTION_ID, PREMIUM_SUBSCRIPTION_PRICE, PREMIUM_SUBSCRIPTION_DAYS } from "./types";
 import { ArrowUpRight, GraduationCap, Sparkles, Megaphone, User, Lock, Award, ShieldAlert, CheckCircle2, X } from "lucide-react";
+import { listenForForegroundPush, requestPushToken } from "./services/pushNotifications";
+import { getRouteForView, getViewForPath } from "./utils/routeUtils";
+import LegalFooter from "./components/LegalFooter";
+
+const AdminPanel = lazy(() => import("./pages/admin/AdminPanel"));
+const AuthScreen = lazy(() => import("./pages/AuthScreen"));
+const CommunityView = lazy(() => import("./pages/CommunityView"));
+const AboutView = lazy(() => import("./pages/AboutView"));
+const CoursesCatalogView = lazy(() => import("./pages/CoursesCatalogView"));
+const ProfileView = lazy(() => import("./pages/ProfileView"));
+const HistoryView = lazy(() => import("./pages/HistoryView"));
+const CertificatesView = lazy(() => import("./pages/CertificatesView"));
+const CourseDetailView = lazy(() => import("./pages/CourseDetailView"));
+const HomeDashboardView = lazy(() => import("./pages/HomeDashboardView"));
+const UserPaymentsView = lazy(() => import("./pages/UserPaymentsView"));
+const TermsOfUseView = lazy(() => import("./pages/TermsOfUseView"));
+const PrivacyPolicyView = lazy(() => import("./pages/PrivacyPolicyView"));
+const CourseModal = lazy(() => import("./components/CourseModal"));
+const CertificateModal = lazy(() => import("./components/CertificateModal"));
+const PurchaseModal = lazy(() => import("./components/PurchaseModal"));
+
+function PageLoader() {
+  return (
+    <div className="min-h-[45vh] flex items-center justify-center" role="status" aria-label="A carregar">
+      <div className="w-10 h-10 border-4 border-teal-100 border-t-teal-600 rounded-full animate-spin" />
+    </div>
+  );
+}
 
 export default function App() {
+  const location = useLocation();
+  const navigate = useNavigate();
   // Core data banks
   const [courses, setCourses] = useState<Course[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -88,6 +105,12 @@ export default function App() {
     }
   });
   const [adminUsers, setAdminUsers] = useState<UserProfile[]>([]);
+  const [isAppLoading, setIsAppLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [pushStatus, setPushStatus] = useState<
+    "idle" | "enabled" | "denied" | "error"
+  >("idle");
 
   // Payment states
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
@@ -160,6 +183,46 @@ export default function App() {
     setActiveToasts(prev => [...prev, toastItem]);
   };
 
+  useEffect(() => {
+    let unsubscribe: (() => void) | undefined;
+    let mounted = true;
+
+    void listenForForegroundPush((payload) => {
+      showToast(
+        "com_energia",
+        payload.title || "Nova notificação",
+        payload.body || "Tem uma nova atualização na CUrsaQi."
+      );
+    }).then((listener) => {
+      if (mounted) unsubscribe = listener;
+      else listener();
+    });
+
+    return () => {
+      mounted = false;
+      unsubscribe?.();
+    };
+  }, []);
+
+  const handleEnablePush = async () => {
+    try {
+      const token = await requestPushToken();
+      if (!token) {
+        setPushStatus("denied");
+        return;
+      }
+
+      localStorage.setItem("cursaqi_push_token", token);
+      if (currentUser) {
+        await dbSavePushToken(currentUser.id, token);
+      }
+      setPushStatus("enabled");
+    } catch (error) {
+      console.error("Não foi possível ativar notificações push:", error);
+      setPushStatus("error");
+    }
+  };
+
   // Helper trigger for action events.
   // Action events ONLY display a visual toast and are NOT saved as unread notifications
   const triggerPlatformNotification = (type: string, title?: string, message?: string, saveToInbox: boolean = false) => {
@@ -196,6 +259,21 @@ export default function App() {
   const handleDismissToast = (id: string) => {
     setActiveToasts(prev => prev.filter(t => t.id !== id));
   };
+
+  useEffect(() => {
+    if (location.pathname === "/auth/callback") return;
+    const routeView = getViewForPath(location.pathname);
+    if (routeView) setCurrentView(routeView);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (location.pathname === "/auth/callback") return;
+    if (location.search.includes("course=")) return;
+    const targetRoute = getRouteForView(currentView);
+    if (location.pathname !== targetRoute) {
+      navigate(targetRoute, { replace: true });
+    }
+  }, [currentView, location.pathname, location.search, navigate]);
 
   const handleClearNotifications = () => {
     setNotifications([]);
@@ -246,6 +324,8 @@ export default function App() {
   // Load all states on mounting from Supabase
   useEffect(() => {
     async function loadData() {
+      setIsAppLoading(true);
+      setLoadError("");
       try {
         // Ensure DB has tables seeded if empty
         await seedDatabaseIfEmpty();
@@ -301,16 +381,27 @@ export default function App() {
         }
         if (dbMethods) setPaymentMethods(dbMethods);
 
-        // Current active session synced with DB record
+        // Current active session synced with Supabase Auth and DB profile
+        const authProfile = await authGetCurrentUserProfile();
         const storedSession = localStorage.getItem("cursaqi_session_v2");
-        if (storedSession) {
+        if (authProfile || storedSession) {
           try {
-            const parsed = JSON.parse(storedSession);
-            const freshUser = await dbGetSingleUserProfile(parsed.id);
+            const parsed = storedSession ? JSON.parse(storedSession) : null;
+            const freshUser =
+              authProfile ||
+              (parsed ? await dbGetSingleUserProfile(parsed.id) : null);
             if (freshUser) {
               const checkedUser = await dbCheckAndExpirePremium(freshUser);
               setCurrentUser(checkedUser);
               localStorage.setItem("cursaqi_session_v2", JSON.stringify(checkedUser));
+
+              if (
+                authProfile &&
+                window.location.pathname === "/auth/callback"
+              ) {
+                setCurrentView("dashboard");
+                navigate("/dashboard", { replace: true });
+              }
               
               // Load user tickets
               const userTkts = await dbGetPaymentTickets(checkedUser.id).catch(() => []);
@@ -325,10 +416,11 @@ export default function App() {
                 setAdminUsers(dbUsers);
                 setPaymentTickets(allTickets);
               }
-            } else {
+            } else if (parsed) {
               setCurrentUser(parsed);
             }
           } catch (e) {
+            console.error("Não foi possível restaurar a sessão:", e);
             setCurrentUser(null);
           }
         }
@@ -342,7 +434,7 @@ export default function App() {
           if (courseParam) {
             const matchedCourse = coursesWithRealCounts.find(c => c.id === courseParam);
             if (matchedCourse) {
-              if (storedSession) {
+              if (authProfile || storedSession) {
                 setSelectedCourse(matchedCourse);
                 updateSEOTags({
                   title: matchedCourse.title,
@@ -365,6 +457,11 @@ export default function App() {
         }
       } catch (err) {
         console.error("Error loading data from Supabase, falling back to local defaults:", err);
+        setLoadError(
+          "Não foi possível carregar a plataforma. Verifique a ligação à internet."
+        );
+      } finally {
+        setIsAppLoading(false);
       }
     }
 
@@ -398,7 +495,7 @@ export default function App() {
       setNotifications([initialNotice]);
       localStorage.setItem("cursaqi_notifications", JSON.stringify([initialNotice]));
     }
-  }, []);
+  }, [loadAttempt, navigate]);
 
   // Sync notifications with Supabase DB on user change
   useEffect(() => {
@@ -1066,7 +1163,9 @@ export default function App() {
       const titleMatch = c.title.toLowerCase().includes(q);
       const instructorMatch = c.instructorName.toLowerCase().includes(q);
       const tagMatch = c.tag.toLowerCase().includes(q);
-      return titleMatch || instructorMatch || tagMatch;
+      const descriptionMatch = c.description.toLowerCase().includes(q);
+      const skillMatch = c.skillsCovered.some((skill) => skill.toLowerCase().includes(q));
+      return titleMatch || instructorMatch || tagMatch || descriptionMatch || skillMatch;
     }
     return true;
   });
@@ -1081,6 +1180,38 @@ export default function App() {
   // O menu lateral (Sidebar) só deve aparecer se e quando o visitante fizer o cadastro e/ou login na plataforma:
   const showSidebar = Boolean(currentUser) && currentView !== "auth";
   const isPublicVisitor = !currentUser && currentView !== "auth";
+
+  if (isAppLoading) {
+    return (
+      <div className="min-h-screen bg-[#f8fafc] flex items-center justify-center font-sans">
+        <div className="text-center space-y-4" role="status">
+          <div className="w-12 h-12 border-4 border-teal-100 border-t-teal-600 rounded-full animate-spin mx-auto" />
+          <p className="text-sm font-semibold text-[#0a2540]">A preparar a plataforma...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="min-h-screen bg-[#f8fafc] flex items-center justify-center px-4 font-sans">
+        <div
+          role="alert"
+          className="max-w-md w-full bg-white border border-rose-200 rounded-2xl p-7 text-center shadow-sm"
+        >
+          <h1 className="font-display font-bold text-xl text-[#0a2540]">Não foi possível carregar</h1>
+          <p className="text-sm text-slate-600 mt-2">{loadError}</p>
+          <button
+            type="button"
+            onClick={() => setLoadAttempt((attempt) => attempt + 1)}
+            className="mt-5 px-5 py-3 bg-[#0d9488] hover:bg-[#0f766e] text-white text-sm font-bold rounded-xl"
+          >
+            Tentar novamente
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#f8fafc] flex flex-col lg:flex-row font-sans selection:bg-[#0d9488]/20" id="cursaqi-react-root">
@@ -1137,11 +1268,19 @@ export default function App() {
       )}
 
       {/* Main Content Area - with left margin offset on desktop ONLY when sidebar is visible */}
-      <div className={`flex-1 flex flex-col min-w-0 ${showSidebar ? "lg:pl-72 pb-20 lg:pb-0" : ""} justify-between min-h-screen`}>
+      <div
+        className={`flex-1 flex flex-col min-w-0 justify-between min-h-screen ${
+          showSidebar
+            ? "pt-16 pb-44 lg:pl-72 lg:pt-0 lg:pb-24"
+            : isPublicVisitor
+              ? "pt-28 pb-28 md:pt-16"
+              : "pb-28"
+        }`}
+      >
 
         {/* Public Top Navigation Bar (Sem menu lateral - com botões de Entrar e Criar Conta) */}
         {isPublicVisitor && (
-          <header className="w-full bg-white/95 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-40 px-4 md:px-8 py-3 shadow-2xs" id="landing-page-topbar">
+          <header className="fixed top-0 inset-x-0 w-full bg-white/95 backdrop-blur-md border-b border-slate-200/80 z-40 px-4 md:px-8 py-3 shadow-2xs" id="landing-page-topbar">
             <div className="max-w-7xl mx-auto flex flex-col gap-2.5">
               <div className="flex items-center justify-between gap-2">
                 {/* Brand Logo */}
@@ -1292,6 +1431,8 @@ export default function App() {
           onMarkAllRead={handleMarkAllNotificationsRead}
           isOpen={isNotificationOpen}
           onClose={() => setIsNotificationOpen(false)}
+          onEnablePush={handleEnablePush}
+          pushStatus={pushStatus}
         />
 
         {/* Animated Toasts Container rendering */}
@@ -1301,6 +1442,7 @@ export default function App() {
         />
 
       {/* Primary Context Navigation view Switcher */}
+      <Suspense fallback={<PageLoader />}>
       {activeCertificate ? (
         <main className="flex-1" id="main-certificate-viewer">
           <CertificateModal
@@ -1409,6 +1551,14 @@ export default function App() {
             }}
           />
         </main>
+      ) : currentView === "terms" ? (
+        <Suspense fallback={<PageLoader />}>
+          <TermsOfUseView />
+        </Suspense>
+      ) : currentView === "privacy" ? (
+        <Suspense fallback={<PageLoader />}>
+          <PrivacyPolicyView />
+        </Suspense>
       ) : currentView === "courses" ? (
         <main className="flex-1" id="main-courses-catalog">
           <CoursesCatalogView
@@ -1673,6 +1823,11 @@ export default function App() {
           </div>
         </main>
       )}
+      </Suspense>
+      <LegalFooter
+        hasSidebar={showSidebar}
+        hasMobileNavigation={showSidebar}
+      />
       </div>
 
       {/* Cookie Consent Verification Banner Layout */}

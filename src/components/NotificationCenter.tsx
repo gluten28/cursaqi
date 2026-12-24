@@ -1,5 +1,5 @@
 import React from "react";
-import { Bell, X, Check, Trash2 } from "lucide-react";
+import { Bell, X, Check, Trash2, BellRing } from "lucide-react";
 import { PlatformNotification } from "../types";
 
 export const MAPPED_ACTIONS = [
@@ -178,6 +178,8 @@ interface NotificationCenterProps {
   onMarkAllRead: () => void;
   isOpen: boolean;
   onClose: () => void;
+  onEnablePush: () => void;
+  pushStatus: "idle" | "enabled" | "denied" | "error";
 }
 
 export default function NotificationCenter({
@@ -186,6 +188,8 @@ export default function NotificationCenter({
   onMarkAllRead,
   isOpen,
   onClose,
+  onEnablePush,
+  pushStatus,
 }: NotificationCenterProps) {
   const unreadCount = notifications.filter((n) => !n.read).length;
 
@@ -234,6 +238,23 @@ export default function NotificationCenter({
           className="flex-1 overflow-y-auto p-5 bg-[#f1f5f9]"
           id="notification-scroll-container"
         >
+          <button
+            type="button"
+            onClick={onEnablePush}
+            disabled={pushStatus === "enabled"}
+            aria-live="polite"
+            className="w-full mb-4 inline-flex items-center justify-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-xs font-bold text-teal-900 disabled:opacity-70"
+          >
+            <BellRing className="h-4 w-4" />
+            {pushStatus === "enabled"
+              ? "Notificações push ativadas"
+              : pushStatus === "denied"
+                ? "Permissão bloqueada — ajuste no navegador"
+                : pushStatus === "error"
+                  ? "Falha ao ativar — tente novamente"
+                  : "Ativar notificações push"}
+          </button>
+
           <div className="space-y-4" id="notifications-list-block">
             {notifications.length > 0 && (
               <div className="flex items-center justify-between pb-3 border-b border-slate-200 text-xs text-slate-600">

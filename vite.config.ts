@@ -1,14 +1,57 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import path from 'path';
+import path from 'node:path';
 import {defineConfig} from 'vite';
+import {VitePWA} from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [
+      react(),
+      tailwindcss(),
+      VitePWA({
+        strategies: 'injectManifest',
+        srcDir: 'src',
+        filename: 'sw.ts',
+        injectRegister: 'auto',
+        manifest: {
+          name: 'CUrsaQi',
+          short_name: 'CUrsaQi',
+          description: 'Cursos práticos de Informática com Aldo Valige',
+          theme_color: '#0a2540',
+          background_color: '#f8fafc',
+          display: 'standalone',
+          start_url: '/',
+          icons: [
+            {
+              src: '/icon.svg',
+              sizes: '192x192 512x512',
+              type: 'image/svg+xml',
+              purpose: 'any maskable',
+            },
+          ],
+        },
+        injectManifest: {
+          globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
+        },
+      }),
+    ],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(import.meta.dirname, '.'),
+      },
+    },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes('firebase')) return 'firebase';
+            if (id.includes('@supabase')) return 'supabase';
+            if (id.includes('react-router-dom')) return 'router';
+            if (id.includes('react') || id.includes('react-dom')) return 'react';
+            if (id.includes('lucide-react')) return 'icons';
+          },
+        },
       },
     },
     server: {
