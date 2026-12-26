@@ -33,6 +33,7 @@ export function CourseDetailsPage({ courseId }: { courseId: string }) {
     toggleFavorite,
     enrollInCourse,
     addCourseReview,
+    getEffectivePrice,
     notify,
   } = useApp();
   const { navigate } = useRouter();
@@ -441,20 +442,32 @@ export function CourseDetailsPage({ courseId }: { courseId: string }) {
 
               <div className="p-6 flex flex-col gap-5">
                 <div className="flex items-baseline justify-between gap-2">
-                  <div className="flex items-baseline gap-3">
-                    <span
-                      className={`font-headline text-headline-lg tabular-nums ${
-                        course.price === 0 ? 'text-light-secondary' : 'text-light-on-surface'
-                      }`}
-                    >
-                      {formatMT(course.price)}
-                    </span>
-                    {course.originalPrice && course.originalPrice > course.price && (
-                      <span className="font-mono text-body-md text-light-outline line-through tabular-nums">
-                        {formatMT(course.originalPrice)}
-                      </span>
-                    )}
-                  </div>
+                  {(() => {
+                    const pricing = getEffectivePrice(course);
+                    return (
+                      <div className="flex flex-col gap-1">
+                        <div className="flex items-baseline gap-3">
+                          <span
+                            className={`font-headline text-headline-lg tabular-nums ${
+                              pricing.finalPrice === 0 ? 'text-light-secondary' : 'text-light-on-surface'
+                            }`}
+                          >
+                            {formatMT(pricing.finalPrice)}
+                          </span>
+                          {pricing.originalPrice > pricing.finalPrice && (
+                            <span className="font-mono text-body-md text-light-outline line-through tabular-nums">
+                              {formatMT(pricing.originalPrice)}
+                            </span>
+                          )}
+                        </div>
+                        {pricing.appliedCoupon && (
+                          <span className="inline-flex items-center self-start px-2 py-0.5 rounded-sm bg-accent-subtle text-on-accent-subtle font-mono text-[11px] font-semibold">
+                            Desconto automático ({pricing.appliedCoupon.code}): -{pricing.discountPercent}%
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })()}
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"

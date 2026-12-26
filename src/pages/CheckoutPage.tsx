@@ -18,12 +18,22 @@ import { Link, useRouter } from '../lib/router';
 import {
   MANUAL_PAYMENT_ACCOUNTS,
   SITE_CONFIG,
+  getCouponDiscountAmount,
+  isCouponValidForCourse,
   uploadPaymentReceiptToSupabase,
 } from '../lib/supabase';
 import type { PaymentMethod } from '../types';
 
 export function CheckoutPage({ courseId }: { courseId: string }) {
-  const { courses, coupons, paymentMethods, authUserId, completeOrder, notify } = useApp();
+  const {
+    courses,
+    coupons,
+    paymentMethods,
+    authUserId,
+    completeOrder,
+    getEffectivePrice,
+    notify,
+  } = useApp();
   const { navigate } = useRouter();
 
   const course = courses.find((c) => c.id === courseId) ?? courses[0];
@@ -76,6 +86,7 @@ export function CheckoutPage({ courseId }: { courseId: string }) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [couponInput, setCouponInput] = useState('');
   const [appliedCouponCode, setAppliedCouponCode] = useState<string | null>(null);
+  const [autoCouponDismissed, setAutoCouponDismissed] = useState(false);
   const [couponError, setCouponError] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -97,20 +108,26 @@ export function CheckoutPage({ courseId }: { courseId: string }) {
   const activeAccount =
     availableAccounts.find((a) => a.method === selectedMethod) ?? availableAccounts[0];
 
+  const effectivePrice = getEffectivePrice(course);
   const subtotal =
     course.originalPrice && course.originalPrice > course.price
       ? course.originalPrice
       : course.price;
   const promoDiscount = Math.max(0, subtotal - course.price);
 
-  const appliedCoupon = appliedCouponCode
-    ? coupons.find((c) => c.code.toUpperCase() === appliedCouponCode && c.active)
+  const manualCoupon = appliedCouponCode
+    ? coupons.find(
+        (c) =>
+          c.code.toUpperCase() === appliedCouponCode &&
+          isCouponValidForCourse(c, course.id)
+      )
     : undefined;
 
+  const autoCoupon = !manualCoupon && !autoCouponDismissed ? effectivePrice.appliedCoupon : null;
+  const appliedCoupon = manualCoupon ?? autoCoupon ?? undefined;
+
   const couponDiscount = appliedCoupon
-    ? appliedCoupon.type === 'percent'
-      ? Math.round((course.price * appliedCoupon.value) / 100)
-      : Math.min(course.price, appliedCoupon.value)
+    ? getCouponDiscountAmount(appliedCoupon, course.price)
     : 0;
 
   const totalDiscount = promoDiscount + couponDiscount;
@@ -158,13 +175,16 @@ export function CheckoutPage({ courseId }: { courseId: string }) {
       setCouponError('Introduza um código de cupom.');
       return;
     }
-    const found = coupons.find((c) => c.code.toUpperCase() === code && c.active);
+    const found = coupons.find(
+      (c) => c.code.toUpperCase() === code && isCouponValidForCourse(c, course.id)
+    );
     if (!found) {
-      setCouponError('Cupom inválido ou expirado.');
+      setCouponError('Cupom inválido, expirado ou não aplicável a este curso.');
       setAppliedCouponCode(null);
       return;
     }
     setAppliedCouponCode(found.code);
+    setAutoCouponDismissed(false);
     setCouponError('');
     notify(`Cupom ${found.code} aplicado!`);
   };
@@ -497,13 +517,28 @@ export function CheckoutPage({ courseId }: { courseId: string }) {
                 <p className="font-body text-label-sm text-light-error">{couponError}</p>
               )}
               {appliedCoupon && (
-                <p className="font-body text-label-sm text-light-secondary">
-                  Cupom {appliedCoupon.code} aplicado (
-                  {appliedCoupon.type === 'percent'
-                    ? `${appliedCoupon.value}%`
-                    : `${appliedCoupon.value} MT`}
-                  ).
-                </p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-body text-label-sm text-light-secondary">
+                    {autoCoupon ? 'Desconto automático' : 'Cupom'} {appliedCoupon.code} aplicado (
+                    {appliedCoupon.type === 'percent'
+                      ? `${appliedCoupon.value}%`
+                      : `${appliedCoupon.value} MT`}
+                    ).
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (manualCoupon) {
+                        setAppliedCouponCode(null);
+                      } else {
+                        setAutoCouponDismissed(true);
+                      }
+                    }}
+                    className="text-[11px] text-light-outline hover:text-danger underline shrink-0"
+                  >
+                    Remover
+                  </button>
+                </div>
               )}
             </div>
 

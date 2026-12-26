@@ -146,6 +146,9 @@ export interface Coupon {
   value: number;
   uses: number;
   active: boolean;
+  autoApply?: boolean;
+  courseId?: string;
+  expiresAt?: string;
 }
 
 export interface UserProfile {

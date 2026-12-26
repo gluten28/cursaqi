@@ -11,13 +11,11 @@ export function CourseCard({
   course: Course;
   showHours?: boolean;
 }) {
-  const { favorites, enrollments, toggleFavorite } = useApp();
+  const { favorites, enrollments, toggleFavorite, getEffectivePrice } = useApp();
   const isFavorite = favorites.includes(course.id);
   const isEnrolled = enrollments.some((e) => e.courseId === course.id);
-  const discountPct =
-    course.originalPrice && course.originalPrice > course.price
-      ? Math.round(((course.originalPrice - course.price) / course.originalPrice) * 100)
-      : 0;
+  const pricing = getEffectivePrice(course);
+  const discountPct = pricing.discountPercent;
 
   return (
     <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden shadow-sm flex flex-col h-full group hover:border-light-primary/40 transition-colors">
@@ -84,17 +82,17 @@ export function CourseCard({
 
       <footer className="px-4 py-3.5 border-t border-light-outline-variant flex items-center justify-between gap-2">
         <div className="flex flex-col leading-tight min-w-0">
-          {course.originalPrice && course.originalPrice > course.price && (
+          {pricing.originalPrice > pricing.finalPrice && (
             <span className="font-mono text-[11px] text-light-outline line-through tabular-nums">
-              {formatMT(course.originalPrice)}
+              {formatMT(pricing.originalPrice)}
             </span>
           )}
           <span
             className={`font-mono text-mono-md font-semibold tabular-nums whitespace-nowrap ${
-              course.price === 0 ? 'text-light-secondary' : 'text-light-on-surface'
+              pricing.finalPrice === 0 ? 'text-light-secondary' : 'text-light-on-surface'
             }`}
           >
-            {formatMT(course.price)}
+            {formatMT(pricing.finalPrice)}
           </span>
         </div>
         <Link

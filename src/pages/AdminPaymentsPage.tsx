@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { BarChart3, Check, Clock, Download, ExternalLink, Plus, Receipt, Search, TrendingDown, X } from 'lucide-react';
+import { BarChart3, Check, Clock, Download, ExternalLink, Plus, Receipt, Search, Trash2, TrendingDown, X } from 'lucide-react';
 import { AdminLayout } from '../components/AdminLayout';
 import { StatCard } from '../components/StatCard';
 import { formatMT, useApp } from '../context/AppContext';
@@ -16,12 +16,16 @@ export function AdminPaymentsPage() {
     updateOrderStatus,
     addCoupon,
     toggleCouponActive,
+    deleteCoupon,
     notify,
   } = useApp();
   const [couponModalOpen, setCouponModalOpen] = useState(false);
   const [code, setCode] = useState('');
   const [type, setType] = useState<'percent' | 'fixed'>('percent');
   const [value, setValue] = useState('15');
+  const [autoApply, setAutoApply] = useState(false);
+  const [couponCourseId, setCouponCourseId] = useState('');
+  const [expiresAt, setExpiresAt] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('Todos');
 
@@ -102,18 +106,24 @@ export function AdminPaymentsPage() {
     notify('Relatório CSV exportado.');
   };
 
-  const handleCreateCoupon = (e: React.FormEvent) => {
+  const handleCreateCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
     const numericVal = Math.max(1, Number(value.replace(/\D/g, '')) || 10);
     if (!code.trim()) return;
-    addCoupon({
+    await addCoupon({
       code: code.trim().toUpperCase(),
       type,
-      value: numericVal,
+      value: type === 'percent' ? Math.min(100, numericVal) : numericVal,
       active: true,
+      autoApply,
+      courseId: couponCourseId || undefined,
+      expiresAt: expiresAt || undefined,
     });
     setCode('');
     setValue('15');
+    setAutoApply(false);
+    setCouponCourseId('');
+    setExpiresAt('');
     setCouponModalOpen(false);
   };
 
@@ -386,33 +396,65 @@ export function AdminPaymentsPage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {coupons.map((cp) => (
-              <div
-                key={cp.id}
-                className="p-4 rounded-md border border-light-outline-variant bg-light-surface flex items-center justify-between gap-3"
-              >
-                <div>
-                  <p className="font-mono text-title-md text-light-on-surface font-semibold">
-                    {cp.code}
-                  </p>
-                  <p className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
-                    {cp.type === 'percent' ? `${cp.value}% de desconto` : `${cp.value} MT de desconto`}{' '}
-                    • {cp.uses} usos
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => toggleCouponActive(cp.id)}
-                  className={`px-2.5 py-0.5 rounded-sm font-body text-label-md transition-colors ${
-                    cp.active
-                      ? 'bg-accent-subtle text-on-accent-subtle'
-                      : 'bg-light-surface-container text-light-on-surface-variant'
-                  }`}
-                >
-                  {cp.active ? 'Ativo' : 'Inativo'}
-                </button>
-              </div>
-            ))}
+            {coupons.length === 0 ? (
+              <p className="font-body text-body-sm text-light-on-surface-variant sm:col-span-2">
+                Ainda não existem cupons registados na base de dados.
+              </p>
+            ) : (
+              coupons.map((cp) => {
+                const linkedCourse = cp.courseId
+                  ? courses.find((c) => c.id === cp.courseId)
+                  : undefined;
+                return (
+                  <div
+                    key={cp.id}
+                    className="p-4 rounded-md border border-light-outline-variant bg-light-surface flex items-start justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-mono text-title-md text-light-on-surface font-semibold">
+                          {cp.code}
+                        </p>
+                        {cp.autoApply && (
+                          <span className="px-1.5 py-0.5 rounded-sm bg-light-primary-container text-light-primary text-[10px] font-bold uppercase tracking-wide">
+                            Automático
+                          </span>
+                        )}
+                      </div>
+                      <p className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
+                        {cp.type === 'percent' ? `${cp.value}% de desconto` : `${cp.value} MT de desconto`}{' '}
+                        • {cp.uses} usos
+                      </p>
+                      <p className="font-body text-[11px] text-light-outline mt-0.5 truncate">
+                        {linkedCourse ? `Curso: ${linkedCourse.title}` : 'Todos os cursos'}
+                        {cp.expiresAt ? ` • Até ${cp.expiresAt}` : ''}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => toggleCouponActive(cp.id)}
+                        className={`px-2.5 py-0.5 rounded-sm font-body text-label-md transition-colors ${
+                          cp.active
+                            ? 'bg-accent-subtle text-on-accent-subtle'
+                            : 'bg-light-surface-container text-light-on-surface-variant'
+                        }`}
+                      >
+                        {cp.active ? 'Ativo' : 'Inativo'}
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Remover cupom ${cp.code}`}
+                        onClick={() => deleteCoupon(cp.id)}
+                        className="p-1.5 rounded-md text-light-on-surface-variant hover:text-danger hover:bg-danger/10 transition-colors"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
           </div>
         </section>
       </div>
@@ -481,6 +523,45 @@ export function AdminPaymentsPage() {
                 />
               </label>
             </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <label className="flex flex-col gap-1.5">
+                <span className="font-body text-label-lg text-light-on-surface">Aplicar em</span>
+                <select
+                  value={couponCourseId}
+                  onChange={(e) => setCouponCourseId(e.target.value)}
+                  className="w-full rounded-md border border-light-outline-variant px-3 py-2 font-body text-body-sm focus:border-light-primary focus:outline-none"
+                >
+                  <option value="">Todos os cursos</option>
+                  {courses.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="font-body text-label-lg text-light-on-surface">Validade (opcional)</span>
+                <input
+                  type="date"
+                  value={expiresAt}
+                  onChange={(e) => setExpiresAt(e.target.value)}
+                  className="w-full rounded-md border border-light-outline-variant px-3 py-2 font-body text-body-sm focus:border-light-primary focus:outline-none"
+                />
+              </label>
+            </div>
+
+            <label className="flex items-start gap-2.5 p-3 rounded-md bg-light-surface border border-light-outline-variant cursor-pointer">
+              <input
+                type="checkbox"
+                checked={autoApply}
+                onChange={(e) => setAutoApply(e.target.checked)}
+                className="mt-0.5 rounded-sm border-light-outline-variant text-light-primary focus:ring-light-primary"
+              />
+              <span className="font-body text-xs text-light-on-surface leading-relaxed">
+                <strong>Aplicar automaticamente nos preços</strong> — o desconto aparece logo nos cartões, detalhes do curso e checkout sem precisar digitar o código.
+              </span>
+            </label>
 
             <div className="flex justify-end gap-3 pt-2">
               <button

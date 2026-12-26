@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type {
   AppNotification,
+  Coupon,
   Course,
   CourseLevel,
   Enrollment,
@@ -1115,5 +1116,202 @@ export async function deleteCourseVideoInSupabase(lessonId: string): Promise<voi
     await supabase.from('course_videos').delete().eq('id', lessonId);
   } catch {
     // Ignora erros de RLS
+  }
+}
+
+// --- Cupons de desconto (`public.coupons`) e cálculo automático de preços ---
+
+export interface DbCouponRow {
+  id: string;
+  code: string;
+  type: 'percent' | 'fixed';
+  value: number;
+  uses: number | null;
+  active: boolean | null;
+  auto_apply: boolean | null;
+  course_id: string | null;
+  expires_at: string | null;
+}
+
+function mapCouponRow(row: DbCouponRow): Coupon {
+  return {
+    id: row.id,
+    code: row.code.toUpperCase(),
+    type: row.type === 'fixed' ? 'fixed' : 'percent',
+    value: Number(row.value) || 0,
+    uses: Number(row.uses ?? 0),
+    active: row.active !== false,
+    autoApply: Boolean(row.auto_apply),
+    courseId: row.course_id || undefined,
+    expiresAt: row.expires_at || undefined,
+  };
+}
+
+export function isCouponValidForCourse(
+  coupon: Coupon,
+  courseId: string,
+  todayIso = new Date().toISOString().slice(0, 10)
+): boolean {
+  if (!coupon.active) return false;
+  if (coupon.courseId && coupon.courseId !== courseId) return false;
+  if (coupon.expiresAt && coupon.expiresAt < todayIso) return false;
+  return true;
+}
+
+export function getCouponDiscountAmount(
+  coupon: Coupon,
+  coursePrice: number
+): number {
+  if (coursePrice <= 0) return 0;
+  if (coupon.type === 'percent') {
+    const pct = Math.max(0, Math.min(100, coupon.value));
+    return Math.round((coursePrice * pct) / 100);
+  }
+  return Math.max(0, Math.min(coursePrice, Math.round(coupon.value)));
+}
+
+export interface EffectiveCoursePrice {
+  originalPrice: number;
+  finalPrice: number;
+  discountAmount: number;
+  discountPercent: number;
+  appliedCoupon: Coupon | null;
+}
+
+export function getEffectiveCoursePrice(
+  course: { id: string; price: number; originalPrice?: number },
+  coupons: Coupon[]
+): EffectiveCoursePrice {
+  const basePrice = Math.max(0, Number(course.price) || 0);
+  const baseOriginal =
+    course.originalPrice && course.originalPrice > basePrice
+      ? course.originalPrice
+      : basePrice;
+
+  if (basePrice <= 0) {
+    return {
+      originalPrice: baseOriginal,
+      finalPrice: 0,
+      discountAmount: 0,
+      discountPercent: 0,
+      appliedCoupon: null,
+    };
+  }
+
+  let bestCoupon: Coupon | null = null;
+  let bestDiscount = 0;
+
+  for (const coupon of coupons) {
+    if (!coupon.autoApply) continue;
+    if (!isCouponValidForCourse(coupon, course.id)) continue;
+    const discount = getCouponDiscountAmount(coupon, basePrice);
+    if (discount > bestDiscount) {
+      bestDiscount = discount;
+      bestCoupon = coupon;
+    }
+  }
+
+  const finalPrice = Math.max(0, basePrice - bestDiscount);
+  const originalPrice = bestDiscount > 0 ? Math.max(baseOriginal, basePrice) : baseOriginal;
+  const discountTotal = Math.max(0, originalPrice - finalPrice);
+  const discountPercent =
+    originalPrice > 0 ? Math.round((discountTotal / originalPrice) * 100) : 0;
+
+  return {
+    originalPrice,
+    finalPrice,
+    discountAmount: bestDiscount,
+    discountPercent,
+    appliedCoupon: bestCoupon,
+  };
+}
+
+export async function fetchCouponsFromSupabase(): Promise<Coupon[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from('coupons')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error || !Array.isArray(data)) {
+    if (error) {
+      console.warn('[CursaQI Cupons] Tabela coupons indisponível ou bloqueada por RLS:', error.message);
+    }
+    return [];
+  }
+
+  return (data as DbCouponRow[]).map(mapCouponRow);
+}
+
+export async function createCouponInSupabase(
+  coupon: Omit<Coupon, 'id' | 'uses'>
+): Promise<Coupon | null> {
+  if (!supabase) return null;
+  try {
+    const { data, error } = await supabase
+      .from('coupons')
+      .insert({
+        code: coupon.code.toUpperCase().trim(),
+        type: coupon.type,
+        value: coupon.value,
+        active: coupon.active,
+        auto_apply: Boolean(coupon.autoApply),
+        course_id: coupon.courseId || null,
+        expires_at: coupon.expiresAt || null,
+      })
+      .select('*')
+      .maybeSingle();
+
+    if (error || !data) {
+      console.warn('[CursaQI Cupons] Erro ao criar cupom no Supabase:', error?.message);
+      return null;
+    }
+    return mapCouponRow(data as DbCouponRow);
+  } catch (err) {
+    console.warn('[CursaQI Cupons] Exceção ao criar cupom:', err);
+    return null;
+  }
+}
+
+export async function updateCouponActiveInSupabase(
+  couponId: string,
+  active: boolean
+): Promise<boolean> {
+  if (!supabase) return false;
+  try {
+    const { error } = await supabase
+      .from('coupons')
+      .update({ active, updated_at: new Date().toISOString() })
+      .eq('id', couponId);
+    if (error) {
+      console.warn('[CursaQI Cupons] Erro ao atualizar cupom:', error.message);
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function deleteCouponInSupabase(couponId: string): Promise<boolean> {
+  if (!supabase) return false;
+  try {
+    const { error } = await supabase.from('coupons').delete().eq('id', couponId);
+    if (error) {
+      console.warn('[CursaQI Cupons] Erro ao remover cupom:', error.message);
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function incrementCouponUseInSupabase(code: string): Promise<void> {
+  if (!supabase || !code.trim()) return;
+  try {
+    await supabase.rpc('increment_coupon_use', { coupon_code: code.trim().toUpperCase() });
+  } catch {
+    // Fallback silencioso caso a função RPC ainda não tenha sido criada
   }
 }

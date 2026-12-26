@@ -1,23 +1,30 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import {
   checkSupabaseRole,
+  createCouponInSupabase,
   createPaymentTicketInSupabase,
   deleteCategoryInSupabase,
+  deleteCouponInSupabase,
   deleteCourseVideoInSupabase,
   fetchCatalogFromSupabase,
   fetchAllUsersFromSupabase,
+  fetchCouponsFromSupabase,
   fetchPaymentMethodsFromSupabase,
   fetchOrdersFromSupabase,
   fetchUserDataFromSupabase,
+  getEffectiveCoursePrice,
+  incrementCouponUseInSupabase,
   markAllNotificationsReadInSupabase,
   markNotificationReadInSupabase,
   supabase,
   syncUserRecordToSupabase,
+  updateCouponActiveInSupabase,
   updatePaymentTicketStatusInSupabase,
   uploadAvatarToSupabase,
   upsertCategoryInSupabase,
   upsertCourseInSupabase,
   upsertCourseVideoInSupabase,
+  type EffectiveCoursePrice,
 } from '../lib/supabase';
 import type {
   AppNotification,
@@ -144,8 +151,10 @@ interface AppContextValue extends PersistedState {
   updateOrderStatus: (orderId: string, status: OrderStatus) => void;
   // Coupons & Bundles
   bundles: CourseBundle[];
-  addCoupon: (coupon: Omit<Coupon, 'id' | 'uses'>) => void;
+  addCoupon: (coupon: Omit<Coupon, 'id' | 'uses'>) => Promise<void>;
   toggleCouponActive: (couponId: string) => void;
+  deleteCoupon: (couponId: string) => void;
+  getEffectivePrice: (course: { id: string; price: number; originalPrice?: number }) => EffectiveCoursePrice;
   // Helpers & Gamification
   getCourseProgress: (courseId: string) => { completed: number; total: number; percent: number };
   getTotalStudiedMinutes: () => number;
@@ -232,11 +241,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
     (async () => {
       try {
-        const [catalog, users, methods, ordersFromDb] = await Promise.all([
+        const [catalog, users, methods, ordersFromDb, couponsFromDb] = await Promise.all([
           fetchCatalogFromSupabase(),
           fetchAllUsersFromSupabase(),
           fetchPaymentMethodsFromSupabase(),
           fetchOrdersFromSupabase(),
+          fetchCouponsFromSupabase(),
         ]);
         if (!active) return;
         if (catalog) {
@@ -247,12 +257,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             ...prev,
             categories: catalog.categories,
             courses: catalog.courses,
+            coupons: couponsFromDb,
           }));
         } else {
           setState((prev) => ({
             ...prev,
             categories: [],
             courses: [],
+            coupons: couponsFromDb,
           }));
         }
         setPlatformUsers(users);
@@ -1201,6 +1213,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       receiptUrl: payload.receiptUrl,
     }).catch(() => {});
 
+    if (payload.couponCode) {
+      incrementCouponUseInSupabase(payload.couponCode).catch(() => {});
+    }
+
     notify('Pedido registado! Aguarda confirmação do pagamento.', 'info');
     return newOrder;
   };
@@ -1240,30 +1256,61 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     notify(`Estado da transação atualizado para "${status}".`);
   };
 
-  const addCoupon = (coupon: Omit<Coupon, 'id' | 'uses'>) => {
+  const addCoupon = async (coupon: Omit<Coupon, 'id' | 'uses'>) => {
+    const cleanCode = coupon.code.toUpperCase().trim();
+    const saved = await createCouponInSupabase({ ...coupon, code: cleanCode });
+    if (saved) {
+      setState((prev) => ({
+        ...prev,
+        coupons: [saved, ...prev.coupons.filter((c) => c.id !== saved.id)],
+      }));
+      notify(`Cupom ${cleanCode} guardado na base de dados.`);
+      return;
+    }
+
+    // Caso a tabela ainda não esteja criada / RLS bloqueie, informa claramente sem perder a UX.
     setState((prev) => ({
       ...prev,
       coupons: [
         {
           ...coupon,
           id: `cp-${Date.now()}`,
-          code: coupon.code.toUpperCase().trim(),
+          code: cleanCode,
           uses: 0,
         },
         ...prev.coupons,
       ],
     }));
-    notify(`Cupom ${coupon.code.toUpperCase()} criado com sucesso.`);
+    notify(
+      `Cupom ${cleanCode} adicionado localmente. Execute o schema_payment_methods.sql no Supabase para persistir.`,
+      'info'
+    );
   };
 
   const toggleCouponActive = (couponId: string) => {
+    let nextActive = true;
     setState((prev) => ({
       ...prev,
-      coupons: prev.coupons.map((c) =>
-        c.id === couponId ? { ...c, active: !c.active } : c
-      ),
+      coupons: prev.coupons.map((c) => {
+        if (c.id !== couponId) return c;
+        nextActive = !c.active;
+        return { ...c, active: nextActive };
+      }),
     }));
+    updateCouponActiveInSupabase(couponId, nextActive).catch(() => {});
   };
+
+  const deleteCoupon = (couponId: string) => {
+    setState((prev) => ({
+      ...prev,
+      coupons: prev.coupons.filter((c) => c.id !== couponId),
+    }));
+    deleteCouponInSupabase(couponId).catch(() => {});
+    notify('Cupom removido.', 'info');
+  };
+
+  const getEffectivePrice = (course: { id: string; price: number; originalPrice?: number }) =>
+    getEffectiveCoursePrice(course, state.coupons);
 
   const getCourseProgress = (courseId: string) => {
     const course = state.courses.find((c) => c.id === courseId);
@@ -1404,6 +1451,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         bundles: [],
         addCoupon,
         toggleCouponActive,
+        deleteCoupon,
+        getEffectivePrice,
         getCourseProgress,
         getTotalStudiedMinutes,
         studyStreakDays,

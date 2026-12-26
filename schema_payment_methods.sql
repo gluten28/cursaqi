@@ -103,3 +103,61 @@ for all
 to authenticated
 using (lower(user_email) = lower(auth.jwt() ->> 'email'))
 with check (lower(user_email) = lower(auth.jwt() ->> 'email'));
+
+-- Tabela de cupons de desconto (ligados aos preços e descontos automáticos)
+create table if not exists public.coupons (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique,
+  type text not null check (type in ('percent', 'fixed')),
+  value numeric not null check (value > 0),
+  uses integer not null default 0,
+  active boolean not null default true,
+  auto_apply boolean not null default false,
+  course_id text,
+  expires_at date,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.coupons enable row level security;
+
+drop policy if exists "Leitura pública de cupons ativos" on public.coupons;
+create policy "Leitura pública de cupons ativos"
+on public.coupons
+for select
+to anon, authenticated
+using (active = true);
+
+drop policy if exists "Admins gerem todos os cupons" on public.coupons;
+create policy "Admins gerem todos os cupons"
+on public.coupons
+for all
+to authenticated
+using (
+  exists (
+    select 1 from public.users u
+    where u.id = auth.uid()
+      and lower(coalesce(u.role, '')) in ('admin', 'superadmin', 'super_admin', 'administrador', 'instructor', 'instrutor')
+  )
+)
+with check (
+  exists (
+    select 1 from public.users u
+    where u.id = auth.uid()
+      and lower(coalesce(u.role, '')) in ('admin', 'superadmin', 'super_admin', 'administrador', 'instructor', 'instrutor')
+  )
+);
+
+-- Função segura para incrementar o contador de usos de um cupom
+create or replace function public.increment_coupon_use(coupon_code text)
+returns void
+language sql
+security definer
+as $$
+  update public.coupons
+  set uses = uses + 1,
+      updated_at = now()
+  where upper(code) = upper(coupon_code);
+$$;
+
+grant execute on function public.increment_coupon_use(text) to anon, authenticated;
