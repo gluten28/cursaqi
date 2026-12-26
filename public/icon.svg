@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="CursaQI">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2563eb" />
+      <stop offset="100%" stop-color="#1e40af" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)" />
+  <path
+    d="M256 128L96 208l160 80 128-64v96h32V208L256 128z"
+    fill="#ffffff"
+  />
+  <path
+    d="M156 266v74c0 30 45 54 100 54s100-24 100-54v-74l-100 50-100-50z"
+    fill="#eff6ff"
+    fill-opacity="0.92"
+  />
+</svg>
